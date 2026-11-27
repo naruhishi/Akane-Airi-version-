@@ -38,7 +38,7 @@ const presetVrmAvatarBPreview = new URL('../assets/vrm/models/AvatarSample-B/pre
 const presetTachieAkaneUrl = new URL('../assets/tachie/models/akane/akane.tachie.zip', import.meta.url).href
 const presetTachieAkanePreview = new URL('../assets/tachie/models/akane/preview.png', import.meta.url).href
 
-/** The bundled Tachie preset. It is one static image for each emotion, so it uses almost no GPU time. */
+/** The bundled Tachie preset. It has one static image, so it uses almost no GPU time. Other emotions show the same image. */
 export const PRESET_TACHIE_DISPLAY_MODEL_ID = 'preset-tachie-akane'
 
 export interface DisplayModelFile {
