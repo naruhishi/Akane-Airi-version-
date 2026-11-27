@@ -1,3 +1,5 @@
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
+
 import { useAuthStore } from '../stores/auth'
 import { getAnalyticsIdentityHeaders } from './product-signals'
 import { SERVER_URL } from './server'
@@ -29,6 +31,10 @@ export async function authedFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
+  // A local-only build sends no request to AIRI Cloud. The caller gets the error before the network.
+  if (isLocalOnlyBuild())
+    throw new Error('AIRI Cloud is off in the local-only build.')
+
   const authStore = useAuthStore()
   const version = authStore.sessionVersion
   const request = input instanceof Request ? input : undefined

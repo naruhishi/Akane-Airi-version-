@@ -249,6 +249,29 @@ describe('provider store synchronization boundary', () => {
     expect(store.moduleVisionProvidersMetadata.map(provider => provider.id)).toContain('vision-official-provider')
   })
 
+  it('lists no cloud provider in a local-only build', async () => {
+    vi.stubEnv('VITE_LOCAL_ONLY', 'true')
+    try {
+      const store = useProviderStore()
+
+      await vi.waitFor(() => {
+        expect(store.allChatProvidersMetadata.map(provider => provider.id)).toContain('ollama')
+      })
+
+      const ids = store.availableProvidersMetadata.map(provider => provider.id)
+      expect(ids).toContain('lm-studio')
+      expect(ids).toContain('openai-compatible')
+      expect(ids).not.toContain('openai')
+      expect(ids).not.toContain('official-provider')
+      expect(ids).not.toContain(OFFICIAL_TRANSCRIPTION_PROVIDER_ID)
+      expect(ids).not.toContain('vision-official-provider')
+      expect(ids).not.toContain('google-gemini-audio-speech')
+    }
+    finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   // ROOT CAUSE:
   //
   // getModelsForProvider created a new empty array for every cache miss.

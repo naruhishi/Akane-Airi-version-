@@ -7,6 +7,7 @@ import { useLogg } from '@guiiai/logg'
 import { defineInvokeHandler } from '@moeru/eventa'
 import { errorMessageFrom } from '@moeru/std'
 import { onWindowClosed } from '@proj-airi/electron-vueuse/main'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import {
   generateCodeChallenge,
   generateCodeVerifier,
@@ -105,6 +106,11 @@ export function createAuthService(params: {
   })
   defineInvokeHandler(params.context, electronAuthStartLogin, async (_, options) => {
     if (params.window.webContents.id !== options?.raw.ipcMainEvent.sender.id) {
+      return
+    }
+    // A local-only build has no account. It never opens the sign-in page.
+    if (isLocalOnlyBuild()) {
+      log.log('Sign-in is off in the local-only build.')
       return
     }
 

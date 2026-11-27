@@ -29,3 +29,14 @@ export function isCapacitorAvailable(): boolean {
 export function isCustomProvidersDisabled(): boolean {
   return isEnvTruthy(import.meta.env.VITE_DISABLE_CUSTOM_PROVIDERS)
 }
+
+/**
+ * Returns true when the build works without an AIRI account and without AIRI Cloud.
+ *
+ * A local-only build hides sign-in and cloud providers. It also stops analytics, error reports,
+ * remote feature flags, cloud chat sync, and update checks.
+ * The app build configs set `VITE_LOCAL_ONLY` to `true` when it is not set.
+ */
+export function isLocalOnlyBuild(): boolean {
+  return isEnvTruthy(import.meta.env.VITE_LOCAL_ONLY)
+}

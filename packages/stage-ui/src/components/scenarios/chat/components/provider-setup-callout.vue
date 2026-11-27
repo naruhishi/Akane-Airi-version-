@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isCustomProvidersDisabled } from '@proj-airi/stage-shared'
+import { isCustomProvidersDisabled, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { Alert, Button } from '@proj-airi/ui'
 import { storeToRefs } from 'pinia'
 import { computed } from 'vue'
@@ -18,7 +18,8 @@ const { t } = useI18n()
 const { isAuthenticated } = storeToRefs(useAuthStore())
 
 // Sign-in configures the official provider, so it is the shortest path to a ready chat.
-const suggestSignIn = computed(() => !isAuthenticated.value)
+// A local-only build has no account, so it always asks for provider setup.
+const suggestSignIn = computed(() => !isLocalOnlyBuild() && !isAuthenticated.value)
 const customProvidersEnabled = !isCustomProvidersDisabled()
 
 const title = computed(() => suggestSignIn.value

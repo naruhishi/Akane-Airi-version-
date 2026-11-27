@@ -141,6 +141,18 @@ describe('electron login request ownership', () => {
     })
   })
 
+  it('does not open the sign-in page in a local-only build', async () => {
+    vi.stubEnv('VITE_LOCAL_ONLY', 'true')
+    try {
+      const login = windowLogin(9)
+      await login.start()
+      expect(shell.openExternal).not.toHaveBeenCalled()
+    }
+    finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('keeps only the latest attempt during concurrent startup', async () => {
     const first = windowLogin(7)
     const second = windowLogin(8)

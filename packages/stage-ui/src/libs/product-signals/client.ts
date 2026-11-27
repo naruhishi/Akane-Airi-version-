@@ -1,6 +1,6 @@
 import type { AboutBuildInfo } from '../../components/scenarios/about/types'
 
-import { isEnvTruthy } from '@proj-airi/stage-shared'
+import { isEnvTruthy, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 
 /**
  * Request headers that carry the current analytics identity of each provider to the API.
@@ -187,8 +187,9 @@ export function configureAnalyticsAdapter(loader: AnalyticsAdapterLoader): void 
   adapterLoader = loader
 }
 
+/** A local-only build never sends analytics or error reports, even when `VITE_ENABLE_ANALYTICS` is set. */
 export function isAnalyticsAvailableInBuild(): boolean {
-  return isEnvTruthy(import.meta.env.VITE_ENABLE_ANALYTICS)
+  return !isLocalOnlyBuild() && isEnvTruthy(import.meta.env.VITE_ENABLE_ANALYTICS)
 }
 
 export function enableAnalyticsCapture(): boolean {

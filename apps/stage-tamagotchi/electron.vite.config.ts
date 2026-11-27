@@ -33,6 +33,13 @@ const settingsSearch = createSettingsSearch()
 const sherpawModels = [paraformerBilingualZhEn, zipformerMultilingual, xAsrBilingualZhEnInt8]
 /** Main downloads remote Sherpaw models. It must use the endpoint that the renderer plugin uses. */
 const sherpawModelEndpoint = resolveModelEndpoint()
+/**
+ * The value of `VITE_LOCAL_ONLY` for main and the renderer.
+ *
+ * When the variable is not set, the app builds without an account and without AIRI Cloud.
+ * Set `VITE_LOCAL_ONLY=false` to build with the AIRI account and AIRI Cloud features.
+ */
+const localOnly = env.VITE_LOCAL_ONLY ?? 'true'
 
 /**
  * The time that `~build/time` reports.
@@ -82,6 +89,7 @@ export default defineConfig({
   main: {
     define: {
       'import.meta.env.SHERPAW_MODEL_ENDPOINT': JSON.stringify(sherpawModelEndpoint),
+      'import.meta.env.VITE_LOCAL_ONLY': JSON.stringify(localOnly),
     },
     build: {
       sourcemap: sentryAuthToken ? 'hidden' : false,
@@ -284,6 +292,7 @@ export default defineConfig({
         config(ctx) {
           const define: Record<string, any> = {
             'import.meta.env.RUNTIME_ENVIRONMENT': '\'electron\'',
+            'import.meta.env.VITE_LOCAL_ONLY': JSON.stringify(localOnly),
           }
           if (ctx.mode === 'development') {
             define['import.meta.env.URL_MODE'] = '\'server\''

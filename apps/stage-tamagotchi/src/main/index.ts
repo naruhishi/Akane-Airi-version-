@@ -23,7 +23,7 @@ import { createContext } from '@moeru/eventa/adapters/electron/main'
 import { hasSelectedScreenCaptureSource, initScreenCaptureForMain } from '@proj-airi/electron-screen-capture/main'
 import { onWindowClosed } from '@proj-airi/electron-vueuse/main'
 import { ExtensionHost } from '@proj-airi/plugin-sdk/plugin-host'
-import { isEnvTruthy } from '@proj-airi/stage-shared'
+import { isEnvTruthy, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { app, ipcMain, protocol, session } from 'electron'
 import { createLoggLogger, injeca } from 'injeca'
 import { isLinux } from 'std-env'
@@ -110,7 +110,8 @@ if (appUserDataPath) {
 // The SDK must start before the app is ready, so that it can start the Electron crash reporter.
 const globalAppConfig = createGlobalAppConfig()
 const errorReporting = new ErrorReporting(globalAppConfig)
-if (isEnvTruthy(import.meta.env.VITE_ENABLE_ANALYTICS))
+// A local-only build never sends error reports.
+if (!isLocalOnlyBuild() && isEnvTruthy(import.meta.env.VITE_ENABLE_ANALYTICS))
   errorReporting.start()
 
 // NOTICE:
@@ -305,7 +306,8 @@ app.whenReady().then(async () => {
   const autoUpdater = injeca.provide('services:auto-updater', {
     dependsOn: { appConfig },
     build: ({ dependsOn }) => setupAutoUpdater({
-      enabled: !isExternallyUpdatedInstall(),
+      // A local-only build is a fork. AIRI releases must not replace it.
+      enabled: !isExternallyUpdatedInstall() && !isLocalOnlyBuild(),
       getStoredUpdateLane: () => dependsOn.appConfig.get()?.updateChannel,
       setStoredUpdateLane: (lane) => {
         const currentConfig = dependsOn.appConfig.get()

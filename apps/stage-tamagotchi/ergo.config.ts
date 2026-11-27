@@ -11,11 +11,17 @@ import { channelOfVersion } from './src/shared/update-channels.ts'
 const version = env.ERGOSPHERE_IT_VERSION
   || (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version
 
+// A local-only build is a fork of AIRI. The AIRI update feed must not replace it.
+// The test is `isEnvTruthy` of `@proj-airi/stage-shared`. Node cannot load that package here, so it is repeated.
+// When `VITE_LOCAL_ONLY` is not set, the build is local-only, as in `electron.vite.config.ts`.
+const localOnly = /^(?:1|true|t|yes|y|on)$/i.test((env.VITE_LOCAL_ONLY ?? 'true').trim())
+
 export default defineConfig({
   // The app can switch to another channel at run time, see `src/main/services/electron/auto-updater.ts`.
   channel: env.AIRI_UPDATE_CHANNEL || channelOfVersion(version),
-  // Steam updates the Steam build. Flatpak and Nix are known only at runtime, see src/launcher/index.ts.
-  disabled: env.VITE_DISTRIBUTION === 'steam',
+  // Steam updates the Steam build. A local-only build has no update feed.
+  // Flatpak and Nix are known only at runtime, see src/launcher/index.ts.
+  disabled: env.VITE_DISTRIBUTION === 'steam' || localOnly,
   // A test build can point at another feed and key, for example a local S3.
   feedUrl: env.AIRI_UPDATE_FEED_URL || 'https://release-updates.airi.build',
   // 3: requires an installer with Electron 43.8.4 to fix CVE-2026-111497. Bundle updates cannot replace Electron.

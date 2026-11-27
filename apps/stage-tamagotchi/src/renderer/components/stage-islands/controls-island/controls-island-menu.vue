@@ -3,6 +3,7 @@ import type { ControlsMenuAction } from '../../../../shared/eventa'
 
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
 import { useStopSpeakingButton } from '@proj-airi/stage-layouts/composables/useStopSpeakingButton'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { InboxPanel } from '@proj-airi/stage-ui/components'
 import { useBackdropSurface } from '@proj-airi/stage-ui/composables/backdrop-surface'
 import { useAnalytics } from '@proj-airi/stage-ui/composables/use-analytics'
@@ -55,6 +56,8 @@ const requestNotice = useElectronEventaInvoke(noticeWindowEventa.openWindow)
 
 // Account: one row at the top, as an app menu shows who is signed in. The main window owns sign-in.
 const { isAuthenticated, user } = storeToRefs(useAuthStore())
+// A local-only build has no account, so the menu has no sign-in item.
+const localOnly = isLocalOnlyBuild()
 // The Flux line follows the shared rule: the Capacitor percent for a subscriber, otherwise the Flux balance.
 const { subscribed, low, valueLabel: fluxValue, icon: fluxIcon } = useFluxStatus()
 
@@ -248,7 +251,7 @@ useBackdropSurface(() => characterSurfaceAnchor.value?.closest<HTMLElement>('[ro
     >
       {{ t('settings.pages.flux.title') }}
     </MenuItem>
-    <MenuItem v-else data-testid="controls-island-sign-in" :disabled="props.signingIn" @select="emit('action', 'sign-in')">
+    <MenuItem v-else-if="!localOnly" data-testid="controls-island-sign-in" :disabled="props.signingIn" @select="emit('action', 'sign-in')">
       <span v-if="props.signingIn" aria-hidden="true" :class="['i-svg-spinners:ring-resize size-4 shrink-0 text-primary-500']" />
       {{ props.signingIn ? t('tamagotchi.stage.controls-island.logging-in') : t('tamagotchi.stage.controls-island.sign-in') }}
     </MenuItem>

@@ -3,7 +3,7 @@ import type { InferOutput } from 'valibot'
 import type { FeatureFlag } from '../libs/feature-flags'
 
 import { errorMessageFrom } from '@moeru/std'
-import { isStageTamagotchi } from '@proj-airi/stage-shared'
+import { isLocalOnlyBuild, isStageTamagotchi } from '@proj-airi/stage-shared'
 import { useLocalStorageManualReset } from '@proj-airi/stage-shared/composables'
 import { defineStore } from 'pinia'
 import { parse } from 'valibot'
@@ -91,6 +91,10 @@ export const useFeatureFlagsStore = defineStore('feature-flags', () => {
   }
 
   async function refresh() {
+    // A local-only build has no AIRI Cloud policies. Each feature uses its built-in default.
+    if (isLocalOnlyBuild())
+      return
+
     const version = ++requestVersion
     request?.abort()
     request = new AbortController()

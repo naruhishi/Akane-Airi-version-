@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { isCustomProvidersDisabled } from '@proj-airi/stage-shared'
+import { isCustomProvidersDisabled, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { RadioCardSimple } from '@proj-airi/stage-ui/components'
 import { useArtistryStore } from '@proj-airi/stage-ui/stores/modules/artistry'
 import { SettingsCard } from '@proj-airi/ui'
@@ -28,7 +28,7 @@ const availableProviders = computed(() => [
     icon: 'i-solar:monitor-camera-bold-duotone',
     configRoute: '/settings/providers/artistry/comfyui',
   },
-  ...(isCustomProvidersDisabled()
+  ...(isCustomProvidersDisabled() || isLocalOnlyBuild()
     ? []
     : [
         {

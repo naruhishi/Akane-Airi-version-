@@ -2,6 +2,7 @@
 import type { OnboardingStepNextHandler } from './types'
 
 import { all } from '@proj-airi/i18n'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { Button, DropdownMenu } from '@proj-airi/ui'
 import { storeToRefs } from 'pinia'
 import { DropdownMenuItem } from 'reka-ui'
@@ -26,6 +27,8 @@ const authStore = useAuthStore()
 const settingsStore = useSettingsGeneral()
 const { language } = storeToRefs(settingsStore)
 const cardStore = useAiriCardStore()
+// A local-only build has no account. Provider setup is the only way to start.
+const localOnly = isLocalOnlyBuild()
 
 const languages = computed(() => {
   return Object.entries(all).map(([value, label]) => ({ value, label }))
@@ -125,6 +128,21 @@ function handleLocalSetup() {
     </div>
     <div :class="['mx-2 flex flex-col items-stretch gap-2']">
       <Button
+        v-if="localOnly"
+        v-motion="{
+          initial: { opacity: 0, y: 8 },
+          enter: { opacity: 1, y: 0 },
+          duration: 500,
+          delay: 200,
+        }"
+        color="primary"
+        variant="primary"
+        size="lg"
+        :label="t('settings.dialogs.onboarding.setupWithoutSigningIn')"
+        @click="handleLocalSetup"
+      />
+      <Button
+        v-else
         v-motion="{
           initial: { opacity: 0, y: 8 },
           enter: { opacity: 1, y: 0 },
@@ -138,7 +156,7 @@ function handleLocalSetup() {
         @click="handleLogin"
       />
       <Button
-        v-if="props.customProviderSetupEnabled"
+        v-if="!localOnly && props.customProviderSetupEnabled"
         v-motion="{
           initial: { opacity: 0 },
           enter: { opacity: 1 },

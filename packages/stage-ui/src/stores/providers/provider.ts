@@ -6,7 +6,7 @@ import type { ChatRequestOptions, ModelInfo, ProviderDefinition, ProviderInstanc
 
 import { errorMessageFrom } from '@moeru/std'
 import { getGenerationProvider, withReasoning } from '@proj-airi/provider-inference'
-import { isCustomProvidersDisabled } from '@proj-airi/stage-shared'
+import { isCustomProvidersDisabled, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { computedAsync, useAsyncState, useIntervalFn } from '@vueuse/core'
 import { listModels } from '@xsai/model'
 import { uniqBy } from 'es-toolkit'
@@ -1097,6 +1097,10 @@ export const useProviderStore = defineStore('provider', () => {
         continue
 
       if (isCustomProvidersDisabled() && definition.requiresCredentials !== false)
+        continue
+
+      // A local-only build lists only providers that run on this device or at a URL that the user sets.
+      if (isLocalOnlyBuild() && provider.deployment === 'cloud')
         continue
 
       const isAvailableBy = definition.isAvailableBy || (() => true)

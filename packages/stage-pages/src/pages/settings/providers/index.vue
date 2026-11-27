@@ -2,7 +2,7 @@
 import type { ProviderDeployment, ProviderPricing } from '@proj-airi/stage-ui/libs/providers/attributes'
 import type { Ref } from 'vue'
 
-import { isCustomProvidersDisabled } from '@proj-airi/stage-shared'
+import { isCustomProvidersDisabled, isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { IconStatusItem, RippleGrid } from '@proj-airi/stage-ui/components'
 import { useRippleGridState } from '@proj-airi/stage-ui/composables/use-ripple-grid-state'
 import { providerSettingsRouteOf } from '@proj-airi/stage-ui/libs/providers/metadata'
@@ -73,7 +73,7 @@ const allArtistryProvidersMetadata = computed<ProviderSourceCard[]>((): Provider
       beginnerRecommended: true,
       iconImage: undefined,
     },
-    ...(isCustomProvidersDisabled()
+    ...(isCustomProvidersDisabled() || isLocalOnlyBuild()
       ? []
       : ([
           {

@@ -47,6 +47,10 @@ function hasFlagEnableMkcert(): boolean {
 }
 
 export default defineConfig({
+  define: {
+    // When `VITE_LOCAL_ONLY` is not set, the app builds without an account and without AIRI Cloud.
+    'import.meta.env.VITE_LOCAL_ONLY': JSON.stringify(env.VITE_LOCAL_ONLY ?? 'true'),
+  },
   optimizeDeps: {
     exclude: [
       // Internal Packages

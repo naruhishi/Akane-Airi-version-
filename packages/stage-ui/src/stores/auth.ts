@@ -4,7 +4,7 @@ import type {} from 'pinia-plugin-synced'
 import type { TokenResponse } from '../libs/auth-oidc'
 
 import { errorMessageFrom } from '@moeru/std'
-import { isStageTamagotchi } from '@proj-airi/stage-shared'
+import { isLocalOnlyBuild, isStageTamagotchi } from '@proj-airi/stage-shared'
 import { useTimeoutFn, whenever } from '@vueuse/core'
 import { delay } from 'es-toolkit'
 import { defineStore, getActivePinia } from 'pinia'
@@ -372,6 +372,9 @@ export const useAuthStore = defineStore('auth', () => {
       return
 
     initialized.value = true
+    // A local-only build has no account. It does not read the tokens of an earlier AIRI install.
+    if (isLocalOnlyBuild())
+      return
 
     token.value = storage.getAccessToken()
     refreshToken.value = storage.getRefreshToken()
