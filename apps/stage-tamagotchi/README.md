@@ -21,6 +21,20 @@ The root lint command runs Oxlint and ESLint. Their rule handoff is explicit, in
 Desktop builds download model artifacts. They need network access and space for downloads, unpacked assets, and output.
 Keep download caches and generated assets separate from frozen experiment evidence.
 
+## Local-only build
+
+When `VITE_LOCAL_ONLY` is not set, this fork builds a local-only app. `stage-web` uses the same default.
+A local-only app has no AIRI account and sends no request to AIRI Cloud.
+
+- Onboarding, the controls menu, and the web header show no sign-in.
+- Main refuses to start the sign-in flow, and the auth store ignores saved tokens.
+- The provider lists show only local providers and providers with a URL that you set.
+  Examples are Ollama, LM Studio, and OpenAI-compatible servers.
+- Analytics, error reports, remote feature flags, cloud sync, and the AIRI update feed are off.
+- The built-in character uses the bundled Tachie preset. It shows one static image for each emotion and uses almost no GPU time.
+
+To build the upstream behavior, set `VITE_LOCAL_ONLY=false` before the build.
+
 ## Local model files
 
 Sherpaw downloads remote model files into the app user data directory. The main

@@ -14,6 +14,7 @@ import type { CharacterAvatarModelReference } from '../../types/avatar-model'
 import localeMessages from '@proj-airi/i18n/locales'
 
 import { errorMessageFrom } from '@moeru/std'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { useLocalStorageManualReset } from '@proj-airi/stage-shared/composables'
 import { inspectLive2DModelControls } from '@proj-airi/stage-ui-live2d/controls/manifest'
 import { isLive2DControlEnabled } from '@proj-airi/stage-ui-live2d/controls/policy'
@@ -39,7 +40,7 @@ import { clearModuleSelections, normalizeCardSpeech, resolveModuleSelection } fr
 import { createAvatarModelReference } from '../../services/avatar-model'
 import { normalizeContextWindow } from '../../types/airiCard'
 import { useAuthStore } from '../auth'
-import { useDisplayModelsStore } from '../display-models'
+import { PRESET_TACHIE_DISPLAY_MODEL_ID, useDisplayModelsStore } from '../display-models'
 import { useProviderConfigStore } from '../providers/config'
 import { useProviderStore } from '../providers/provider'
 import { useSettingsStageModel } from '../settings/stage-model'
@@ -110,8 +111,31 @@ const legacyModuleDefaultsJsonSchema = pipe(string(), parseJson(), object({
   speech: object({ provider: string(), model: string(), voice_id: string() }),
 }))
 
+/**
+ * The Avatar Model of the built-in card. Every device can load its Display Model, because it is bundled and not stored.
+ *
+ * A local-only build starts with the Tachie preset. It shows one static image for each emotion and uses almost no GPU time.
+ */
+const BUILT_IN_AVATAR_MODEL: CharacterAvatarModelReference = isLocalOnlyBuild()
+  ? {
+      id: 'default-tachie-avatar-model',
+      displayModelId: PRESET_TACHIE_DISPLAY_MODEL_ID,
+      type: 'tachie',
+      config: {},
+    }
+  : {
+      id: 'default-live2d-avatar-model',
+      displayModelId: 'preset-live2d-1',
+      type: 'live2d',
+      config: {
+        controls: {
+          disabledExpressions: [],
+          disabledMotions: [],
+        },
+      },
+    }
 /** Every device can load this Display Model, because it is bundled and not stored. */
-const BUILT_IN_DISPLAY_MODEL_ID = 'preset-live2d-1'
+const BUILT_IN_DISPLAY_MODEL_ID = BUILT_IN_AVATAR_MODEL.displayModelId
 /** Global Stage model choice that versions before PR #2458 stored outside any card. */
 const LEGACY_STAGE_MODEL_STORAGE_KEY = 'settings/stage/model'
 const ACTIVE_CARD_ID_STORAGE_KEY = 'airi-card-active-id'
@@ -785,18 +809,8 @@ export const useAiriCardStore = defineStore('airi-card', () => {
       airi: {
         // Every device ships the preset model, so this reference is part of the
         // built-in content. An unedited `default` card then sends no avatar fields.
-        defaultAvatarModelId: 'default-live2d-avatar-model',
-        avatarModels: [{
-          id: 'default-live2d-avatar-model',
-          displayModelId: 'preset-live2d-1',
-          type: 'live2d',
-          config: {
-            controls: {
-              disabledExpressions: [],
-              disabledMotions: [],
-            },
-          },
-        }],
+        defaultAvatarModelId: BUILT_IN_AVATAR_MODEL.id,
+        avatarModels: [structuredClone(BUILT_IN_AVATAR_MODEL)],
         modules: {
           consciousness: { provider: '', model: '' },
           speech: { provider: '', model: '', voice_id: '' },
