@@ -14,7 +14,7 @@ import { useDevicePermissionsStore } from './device-permissions'
 import { useProviderConfigStore } from './providers/config'
 import { useVoiceprintStore } from './voiceprint'
 
-const essentialProviderIds = ['openai', 'azure-openai', 'anthropic', 'google-generative-ai', 'openrouter-ai', 'ollama', 'lm-studio', 'deepseek', 'openai-compatible', 'official-provider'] as const
+const essentialProviderIds = ['openai', 'azure-openai', 'anthropic', 'google-generative-ai', 'openrouter-ai', 'ollama', 'lm-studio', 'llama-cpp-local', 'deepseek', 'openai-compatible', 'official-provider'] as const
 const credentialBasedEssentialProviderIds = ['openai', 'azure-openai', 'anthropic', 'google-generative-ai', 'openrouter-ai', 'deepseek'] as const
 
 /** A step and the version of it that the user saw. A higher version shows the step again. */

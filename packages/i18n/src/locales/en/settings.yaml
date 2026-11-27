@@ -2427,6 +2427,52 @@ pages:
           validation:
             error-missing-api-key: Please enter an API key to test the voice.
         title: ElevenLabs
+      llama-cpp-local:
+        title: Local models
+        description: llama.cpp in the app
+        unsupported: The catalog has no llama.cpp build for this computer. You can still use Ollama or LM Studio.
+        status:
+          stopped: No model is loaded.
+          starting: 'Loading {model}. A large model can take a few minutes.'
+          ready: '{model} is ready.'
+          error: '{model} did not start.'
+        engine:
+          title: Engine
+          description: llama.cpp runs the models on this computer. Install the engine for your graphics card.
+          install: Install engine
+          installed: Installed
+          backend:
+            cuda: NVIDIA (CUDA)
+            vulkan: Any GPU (Vulkan)
+            cpu: Processor only
+            metal: Apple (Metal)
+        context:
+          label: Context size
+          description: A larger context keeps more of the chat and uses more memory. The model loads again after a change.
+        catalog:
+          title: Download models
+          description: The app checks the SHA-256 of each file after the download.
+          memory: 'Suggested: {ram} GB RAM or {vram} GB VRAM'
+        custom:
+          title: Your GGUF files
+          description: The app reads these files where they are. Remove only takes a file off this list.
+          add: Add GGUF file
+          missing: The file is not at this path.
+        actions:
+          download: Download
+          cancel: Cancel
+          remove: Remove
+          use: Use
+          in-use: In use
+          unload: Unload model
+          retry: Try again
+        models:
+          qwen3-4b: Fast general model with good Spanish. It fits on a 6 GB GPU.
+          pantheon-proto-rp-1-8-30b-a3b: Roleplay model on Qwen3 30B A3B. Only 3B parameters are active, so it runs split between GPU and RAM. Trained in English.
+          pantheon-rp-1-5-12b-nemo: Roleplay model on Mistral Nemo 12B. Trained in English.
+          qwen2-5-1-5b: Very small model for old computers.
+          qwen2-5-3b: Small model with a research-only license.
+          qwen2-5-7b: Larger general model in two files.
       kokoro-local:
         description: Local text-to-speech using Kokoro-82M.
         fields:

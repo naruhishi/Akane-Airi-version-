@@ -7,6 +7,7 @@ import type { providerAliyunNlsTranscription } from './aliyun-nls'
 import type { providerAppleSpeechTranscription } from './apple-speech'
 import type { providerAppleVision } from './apple-vision'
 import type { providerKokoroLocal } from './kokoro-local'
+import type { providerLlamaCppLocal } from './llama-cpp-local'
 import type {
   providerAppLocalAudioSpeech,
   providerAppLocalAudioTranscription,
@@ -36,6 +37,7 @@ type StageOnlyProviderId
     | typeof providerBrowserLocalAudioSpeech.id
     | typeof providerBrowserLocalAudioTranscription.id
     | typeof providerKokoroLocal.id
+    | typeof providerLlamaCppLocal.id
     | typeof providerNvidia.id
     | typeof providerOfficialChat.id
     | typeof providerOfficialSpeech.id

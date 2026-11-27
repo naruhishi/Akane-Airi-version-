@@ -10,6 +10,7 @@ import { updateModelAssetStatus, useInferencePreload } from '@proj-airi/stage-ui
 import { copyArrayBuffer } from '@proj-airi/stage-ui/libs/data-transfer'
 import { usePiniaSynced } from '@proj-airi/stage-ui/libs/pinia'
 import { initializeAnalytics } from '@proj-airi/stage-ui/libs/product-signals'
+import { setLocalLlmHost } from '@proj-airi/stage-ui/libs/providers/providers/llama-cpp-local'
 import { isSherpawModelBundled, setSherpawModelAssetHost } from '@proj-airi/stage-ui/libs/providers/providers/sherpaw/model-assets'
 import { useAuthStore } from '@proj-airi/stage-ui/stores/auth'
 import { useCharacterOrchestratorStore } from '@proj-airi/stage-ui/stores/character'
@@ -48,6 +49,7 @@ import {
   i18nGetLocale,
   i18nSetLocale,
 } from '../shared/eventa'
+import { electronLocalLlmConnect, electronLocalLlmListModels } from '../shared/eventa/local-llm'
 import { electronModelAssetCancel, electronModelAssetEnsure, electronModelAssetRemove, electronModelAssetRestore, electronModelAssetsClear, electronModelAssetsList, electronModelAssetStatusChanged } from '../shared/eventa/model-assets'
 import {
   electronPluginUpdateCapability,
@@ -117,6 +119,11 @@ setSherpawModelAssetHost({
     files: Object.fromEntries(Object.entries(files).map(([name, bytes]) => [name, copyArrayBuffer(bytes)] as const)),
   }),
   clear: clearModelAssets,
+})
+// The local model provider reaches the llama.cpp runtime of main through this host.
+setLocalLlmHost({
+  listModels: useElectronEventaInvoke(electronLocalLlmListModels),
+  connect: useElectronEventaInvoke(electronLocalLlmConnect),
 })
 const getMainLocale = useElectronEventaInvoke(i18nGetLocale)
 const setLocale = useElectronEventaInvoke(i18nSetLocale)

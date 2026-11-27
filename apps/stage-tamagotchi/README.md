@@ -35,6 +35,27 @@ A local-only app has no AIRI account and sends no request to AIRI Cloud.
 
 To build the upstream behavior, set `VITE_LOCAL_ONLY=false` before the build.
 
+This fork names the app Akane. It uses the app ID `local.akane.desktop`, so its user data stays apart from an AIRI install.
+
+## Local models
+
+The `llama-cpp-local` chat provider runs GGUF models with llama.cpp inside the app. It needs no Ollama, LM Studio, or other server.
+Open **Settings → Providers → Local models** to manage it.
+
+- The engine is a pinned llama.cpp release. Windows offers CUDA, Vulkan, and CPU builds. Linux offers Vulkan and CPU. macOS on Apple silicon offers Metal.
+  On Windows, the default is CUDA when Chromium reports an NVIDIA GPU.
+- The catalog lists pinned GGUF files. Each download goes to a `.part` file and moves into place only when its size and SHA-256 match.
+- A custom GGUF file stays where it is. Removing it only takes it off the list.
+- Engines, models, and `settings.json` are in `<userData>/local-llm`.
+
+`LocalLlmManager` in `src/main/services/airi/local-llm` runs one llama-server on `127.0.0.1`, with a random port and a random API key.
+`--fit` and `--n-gpu-layers auto` of llama.cpp place as many layers on the GPU as fit.
+Each chat request calls `electronLocalLlmConnect` with its model. Main starts the server, or switches it when the model changes, and returns the endpoint.
+So the model picker of the chat switches the model, and the **Use** button of the settings page loads it at once.
+Requests run one after another, so two chat windows cannot start two servers. The server stops before the app quits.
+
+To pin a new llama.cpp release, change `LLAMA_CPP_TAG` and every engine size and SHA-256 in `catalog.ts`.
+
 ## Local model files
 
 Sherpaw downloads remote model files into the app user data directory. The main

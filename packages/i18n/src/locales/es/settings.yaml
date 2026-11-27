@@ -1788,6 +1788,52 @@ pages:
           title: Playground de Voz
           validation:
             error-missing-api-key: Por favor ingresa una clave API para probar la voz.
+      llama-cpp-local:
+        title: Modelos locales
+        description: llama.cpp dentro de la app
+        unsupported: El catálogo no tiene una versión de llama.cpp para este equipo. Puedes usar Ollama o LM Studio.
+        status:
+          stopped: No hay ningún modelo cargado.
+          starting: 'Cargando {model}. Un modelo grande puede tardar unos minutos.'
+          ready: '{model} está listo.'
+          error: '{model} no pudo arrancar.'
+        engine:
+          title: Motor
+          description: llama.cpp ejecuta los modelos en este equipo. Instala el motor que corresponde a tu tarjeta gráfica.
+          install: Instalar motor
+          installed: Instalado
+          backend:
+            cuda: NVIDIA (CUDA)
+            vulkan: Cualquier GPU (Vulkan)
+            cpu: Solo procesador
+            metal: Apple (Metal)
+        context:
+          label: Tamaño de contexto
+          description: Un contexto más grande recuerda más de la conversación y usa más memoria. El modelo se vuelve a cargar al cambiarlo.
+        catalog:
+          title: Descargar modelos
+          description: La app comprueba el SHA-256 de cada archivo después de descargarlo.
+          memory: 'Recomendado: {ram} GB de RAM o {vram} GB de VRAM'
+        custom:
+          title: Tus archivos GGUF
+          description: La app lee estos archivos donde están. Quitar solo los saca de esta lista.
+          add: Añadir archivo GGUF
+          missing: El archivo ya no está en esta ruta.
+        actions:
+          download: Descargar
+          cancel: Cancelar
+          remove: Quitar
+          use: Usar
+          in-use: En uso
+          unload: Descargar de memoria
+          retry: Reintentar
+        models:
+          qwen3-4b: Modelo general rápido y con buen español. Cabe en una GPU de 6 GB.
+          pantheon-proto-rp-1-8-30b-a3b: Modelo de rol basado en Qwen3 30B A3B. Solo usa 3B parámetros a la vez, así que funciona repartido entre GPU y RAM. Entrenado en inglés.
+          pantheon-rp-1-5-12b-nemo: Modelo de rol basado en Mistral Nemo 12B. Entrenado en inglés.
+          qwen2-5-1-5b: Modelo muy pequeño para equipos antiguos.
+          qwen2-5-3b: Modelo pequeño con licencia solo para investigación.
+          qwen2-5-7b: Modelo general más grande, en dos archivos.
       kokoro-local:
         description: Texto local de voz usando Kokoro-82M.
         fields:
