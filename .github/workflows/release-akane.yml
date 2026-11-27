@@ -1,0 +1,96 @@
+name: Release Akane
+
+# Builds the Windows installer of this fork and publishes it as a GitHub pre-release.
+#
+# The release job creates the tag and the release with GITHUB_TOKEN.
+# GitHub starts no workflow for events of GITHUB_TOKEN, so the upstream release workflows do not run.
+# The installer is not signed. Windows SmartScreen shows a warning on the first start.
+on:
+  push:
+    branches:
+      - main
+      - '*/feat/local-only'
+    paths:
+      - apps/stage-tamagotchi/**
+      - packages/**
+      - engines/**
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - .github/workflows/release-akane.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push makes the build of an older push useless.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-windows:
+    name: Build Windows installer
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      VITE_LOCAL_ONLY: 'true'
+      VITE_ENABLE_ANALYTICS: 'false'
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/setup@v2
+        with:
+          runtime: node@^26.12.1
+          cache: true
+          install: false
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm run build:packages
+
+      # This workflow does not export the optional Godot stage. electron-builder copies this directory, so it must exist.
+      - name: Create the Godot stage directory
+        shell: bash
+        run: mkdir -p engines/stage-tamagotchi-godot/out/win
+
+      - name: Build the app
+        run: pnpm -F @proj-airi/stage-tamagotchi build
+
+      - name: Package the installer
+        run: pnpm -F @proj-airi/stage-tamagotchi exec electron-builder build --windows --x64 --publish never
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: akane-windows-x64
+          path: apps/stage-tamagotchi/dist/*-setup.exe
+          if-no-files-found: error
+
+  release:
+    name: Publish pre-release
+    needs: build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: apps/stage-tamagotchi/package.json
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: akane-windows-x64
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_NUMBER: ${{ github.run_number }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          version=$(node -p "require('./apps/stage-tamagotchi/package.json').version")
+          gh release create "akane-${RUN_NUMBER}" dist/*-setup.exe \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Akane ${version} (build ${RUN_NUMBER})" \
+            --notes "Windows x64 installer built from \`${BRANCH}\` at ${GITHUB_SHA}. The installer is not signed, so Windows SmartScreen shows a warning on the first start."
