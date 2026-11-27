@@ -23,6 +23,7 @@ export default defineConfig({
 | `paraformerBilingualZhEn` | Chinese, English | Sherpaw data and metadata | About 237 MB |
 | `zipformerMultilingual` | Arabic, English, Indonesian, Japanese, Russian, Thai, Vietnamese, Chinese | Sherpaw data and metadata | About 339 MB |
 | `xAsrBilingualZhEnInt8` | Chinese, English | Sherpaw data and metadata | About 169 MB |
+| `zipformerSpanishKroko` | Spanish | sherpa-onnx `.tar.bz2` archive | About 156 MB |
 
 The plugin also accepts a keyword spotting pack. AIRI pins it as `kwsModel` in `@proj-airi/stage-ui/libs/voice/kws-model-info`.
 Its preload pair contains the encoder, the decoder, the joiner, and the token vocabulary. It is about 13 MB.
@@ -66,8 +67,19 @@ The endpoint covers both downloads and the URL that a remote model keeps at runt
 
 A host that downloads remote models outside Vite calls `resolveModelEndpoint` to get the same base URL. Stage Tamagotchi uses it for downloads in the Electron main process.
 
-All presets use published data and metadata pairs from pinned Hugging Face revisions in the `moeru-ai` repositories.
+Most presets use published data and metadata pairs from pinned Hugging Face revisions in the `moeru-ai` repositories.
 The plugin copies these pairs without repacking ONNX files. Model licenses remain those of their source repositories.
+
+### Archive models
+
+An archive model has no published preload pair. Its `archive` field names a sherpa-onnx release archive, its size, its SHA-256, and the files to take.
+The plugin downloads the archive once to `<cacheDir>/sherpaw-archives/`, checks the hash, and extracts only the listed files with `tar`.
+Then it writes a preload pair in the same format as the published packs.
+
+An archive model has no remote URL. Put it in `developmentModels` or `bundledModels`, or the runtime catalogue does not contain it.
+
+`zipformerSpanishKroko` is the Kroko streaming Zipformer from Banafo, published by `k2-fsa/sherpa-onnx`.
+Its license is CC-BY-SA 4.0. An application that bundles it must credit Banafo and keep that license for the model files.
 
 The plugin downloads local files to a revision-scoped cache. It removes its previous `public/sherpaw` output before Vite starts.
 Production builds add only `bundledModels` to the Vite asset graph. An empty list for the current mode performs no model download.

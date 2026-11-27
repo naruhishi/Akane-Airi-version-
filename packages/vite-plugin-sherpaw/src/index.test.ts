@@ -41,6 +41,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   await rm(root, { recursive: true, force: true })
 })
 
@@ -262,4 +263,48 @@ it('prefers the endpoint option over HF_ENDPOINT', () => {
 
   expect(resolveModelEndpoint(' https://option-mirror.example.test ')).toBe('https://option-mirror.example.test')
   expect(resolveModelEndpoint()).toBe('https://env-mirror.example.test')
+})
+
+/** An archive model has no hosted pack. The plugin builds its pack from a sherpa-onnx archive. */
+const archiveModel = {
+  id: 'archive-es',
+  repository: 'k2-fsa/sherpa-onnx',
+  revision: 'archive-revision',
+  directory: '',
+  archive: {
+    url: 'https://example.com/archive-es.tar.bz2',
+    size: 0,
+    sha256: '',
+    files: { 'encoder.onnx': 'model/encoder.onnx', 'tokens.txt': 'model/tokens.txt' },
+  },
+}
+
+it('builds and bundles the pack of an archive model, and never exposes it remotely', async () => {
+  const { execFile } = await import('node:child_process')
+  const { createHash } = await import('node:crypto')
+  const { promisify } = await import('node:util')
+  await mkdir(join(root, 'archive', 'model'), { recursive: true })
+  await writeFile(join(root, 'archive', 'model', 'encoder.onnx'), 'E')
+  await writeFile(join(root, 'archive', 'model', 'tokens.txt'), 'T')
+  const file = join(root, 'archive-es.tar.bz2')
+  await promisify(execFile)('tar', ['-cjf', file, '-C', join(root, 'archive'), 'model'])
+  const bytes = await readFile(file)
+  const model = { ...archiveModel, archive: { ...archiveModel.archive, size: bytes.byteLength, sha256: createHash('sha256').update(bytes).digest('hex') } }
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(bytes)))
+
+  await build({ root, configFile: false, logLevel: 'silent', plugins: [Sherpaw({ models: [...models, model], bundledModels: [model], cacheDir })] })
+  const directory = join(root, 'dist', 'assets')
+  const files = await readdir(directory)
+  const data = files.filter(name => name.endsWith('.data'))
+  expect(data).toHaveLength(1)
+  expect(await readFile(join(directory, data[0]), 'utf8')).toBe('ET')
+  const code = await readFile(join(directory, files.find(name => name.endsWith('.js'))!), 'utf8')
+  expect(code).toContain(model.id)
+  expect(code).toContain('bundled')
+
+  await rm(join(root, 'dist'), { recursive: true })
+  await build({ root, configFile: false, logLevel: 'silent', plugins: [Sherpaw({ models: [...models, model], cacheDir })] })
+  const remoteFiles = await readdir(join(root, 'dist', 'assets'))
+  const remoteCode = await readFile(join(root, 'dist', 'assets', remoteFiles.find(name => name.endsWith('.js'))!), 'utf8')
+  expect(remoteCode).not.toContain(model.id)
 })

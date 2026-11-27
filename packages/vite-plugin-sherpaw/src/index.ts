@@ -9,6 +9,8 @@ import { defaultSherpawModelEndpoint, sherpawModelArtifactUrl, sherpawModelPath 
 import { Download } from '@proj-airi/unplugin-fetch/vite'
 import { normalizePath } from 'vite'
 
+import { buildPackFromArchive } from './pack'
+
 /** Selects models for this application. Downloads remain in a separate cache. */
 export interface SherpawOptions {
   /** Models exposed to the runtime. Remote models load lazily when first used. */
@@ -69,29 +71,36 @@ export function Sherpaw(options: SherpawOptions): Plugin {
         await rm(join(config.publicDir, 'sherpaw'), { recursive: true, force: true })
 
       const imports: string[] = []
-      const entries = new Map(options.models.map(model => [model.id, `${JSON.stringify(model.id)}: { data: ${JSON.stringify(sherpawModelArtifactUrl(model, 'preload.data', endpoint))}, metadata: ${JSON.stringify(sherpawModelArtifactUrl(model, 'preload.js.metadata', endpoint))}, source: 'remote' }`]))
+      // No host serves the pack of an archive model, so it has no remote entry. It is exposed only when it is local.
+      const entries = new Map(options.models.filter(model => !model.archive).map(model => [model.id, `${JSON.stringify(model.id)}: { data: ${JSON.stringify(sherpawModelArtifactUrl(model, 'preload.data', endpoint))}, metadata: ${JSON.stringify(sherpawModelArtifactUrl(model, 'preload.js.metadata', endpoint))}, source: 'remote' }`]))
+      const listedIds = new Set(options.models.map(model => model.id))
 
       for (const [index, model] of localModels.entries()) {
-        if (!entries.has(model.id))
+        if (!listedIds.has(model.id))
           throw new Error(`Local Sherpaw model "${model.id}" must also be listed in models.`)
 
         const outputPath = sherpawModelPath(model)
-        const downloads = (['preload.data', 'preload.js.metadata'] as const).map(filename => Download(
-          sherpawModelArtifactUrl(model, filename, endpoint),
-          filename,
-          outputPath,
-          { cacheDir: cacheDirectory, parentDir: cacheDirectory },
-        ))
+        if (model.archive) {
+          await buildPackFromArchive(model.archive, join(cacheDirectory, outputPath), cacheDirectory)
+        }
+        else {
+          const downloads = (['preload.data', 'preload.js.metadata'] as const).map(filename => Download(
+            sherpawModelArtifactUrl(model, filename, endpoint),
+            filename,
+            outputPath,
+            { cacheDir: cacheDirectory, parentDir: cacheDirectory },
+          ))
 
-        // Separate Vite configResolved hooks run concurrently. Await downloads here
-        // before Vite resolves the generated asset imports.
-        await Promise.all(downloads.map(async (plugin) => {
-          const hook = plugin.configResolved
-          if (typeof hook === 'function')
-            await hook.call(this, config)
-          else if (hook)
-            await hook.handler.call(this, config)
-        }))
+          // Separate Vite configResolved hooks run concurrently. Await downloads here
+          // before Vite resolves the generated asset imports.
+          await Promise.all(downloads.map(async (plugin) => {
+            const hook = plugin.configResolved
+            if (typeof hook === 'function')
+              await hook.call(this, config)
+            else if (hook)
+              await hook.handler.call(this, config)
+          }))
+        }
 
         // URL imports participate in Vite's renderBuiltUrl hook. no-inline keeps
         // the small metadata file on the same upload path as its model data.

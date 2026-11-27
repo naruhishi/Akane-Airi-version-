@@ -68,9 +68,14 @@ It accepts only a POST to the Serper endpoint and a GET of a SearXNG `/search` U
 ## Local model files
 
 Sherpaw downloads remote model files into the app user data directory. The main
-process serves installed files to the renderer through `airi-model`. The desktop
-release bundles X-ASR through `airi-sherpaw`. Sherpaw settings control
-remote downloads. The Resource Status Island shows transfer progress and errors.
+process serves installed files to the renderer through `airi-model`. Every build
+bundles the Spanish Kroko model through `airi-sherpaw`. The desktop release also
+bundles X-ASR. Sherpaw settings control remote downloads. The Resource Status
+Island shows transfer progress and errors.
+
+The Kroko model adds about 156 MB to the installer. Its license is CC-BY-SA 4.0
+from Banafo. The model asset service skips archive models because they have no
+remote pack.
 
 ## Host approval
 

@@ -21,8 +21,8 @@ import { FileModelAssetStorage } from './model-asset-storage'
 
 // The renderer gets mirror URLs from the Vite plugin, but main owns desktop downloads.
 // The build defines the same endpoint for main, so both processes resolve one source.
-// The wake word and voiceprint packs are not here, because every desktop build bundles them.
-const models: ModelAsset[] = Object.values(sherpawModels).map(model => ({
+// Every desktop build bundles the wake word, voiceprint, and archive packs, so they are not here.
+const models: ModelAsset[] = Object.values(sherpawModels).filter(model => !('archive' in model)).map(model => ({
   id: model.id,
   revision: model.revision,
   source: 'remote',

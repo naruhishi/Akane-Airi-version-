@@ -1,4 +1,15 @@
 /**
+ * A pinned sherpa-onnx release archive. The Sherpaw Vite plugin builds a preload pack from it.
+ */
+export interface SherpawModelArchive {
+  url: string
+  size: number
+  sha256: string
+  /** The archive path of each pack file, by its name in the pack, for example `encoder.onnx`. */
+  files: Readonly<Record<string, string>>
+}
+
+/**
  * A pinned Sherpaw preload pack. Asset hosting needs only these fields.
  * Transcription and keyword spotting packs share this shape.
  */
@@ -9,6 +20,11 @@ export interface SherpawModelArtifacts {
   revision: string
   /** Contains the published preload.data and preload.js.metadata pair. */
   directory: string
+  /**
+   * The source archive of a model that no host serves as a preload pack.
+   * The plugin builds the pack from it, so a host can only bundle such a model.
+   */
+  archive?: SherpawModelArchive
 }
 
 /** A pinned Sherpaw model and the artifacts required by its recognizer. */
@@ -58,10 +74,39 @@ export const zipformerMultilingual = {
   directory: 'install/bin/wasm',
 } as const satisfies SherpawModel
 
+const KROKO_SPANISH_DIRECTORY = 'sherpa-onnx-streaming-zipformer-es-kroko-2025-08-06'
+
+/**
+ * Spanish streaming Zipformer of Kroko ASR, from the sherpa-onnx model releases.
+ * The model is under CC-BY-SA: https://huggingface.co/Banafo/Kroko-ASR
+ */
+export const zipformerSpanishKroko = {
+  id: 'zipformer-es-kroko',
+  name: 'Zipformer Kroko',
+  revision: '2025-08-06',
+  repository: 'k2-fsa/sherpa-onnx',
+  supportedLanguages: ['es'],
+  recognizer: 'transducer',
+  modelingUnit: '',
+  directory: '',
+  archive: {
+    url: `https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/${KROKO_SPANISH_DIRECTORY}.tar.bz2`,
+    size: 124394665,
+    sha256: '31b2230a95d23290b308b393da930015a4b2105cb3abb9367aed35f7fcf29cf1',
+    files: {
+      'encoder.onnx': `${KROKO_SPANISH_DIRECTORY}/encoder.onnx`,
+      'decoder.onnx': `${KROKO_SPANISH_DIRECTORY}/decoder.onnx`,
+      'joiner.onnx': `${KROKO_SPANISH_DIRECTORY}/joiner.onnx`,
+      'tokens.txt': `${KROKO_SPANISH_DIRECTORY}/tokens.txt`,
+    },
+  },
+} as const satisfies SherpawModel
+
 export const sherpawModels = {
   [paraformerBilingualZhEn.id]: paraformerBilingualZhEn,
   [zipformerMultilingual.id]: zipformerMultilingual,
   [xAsrBilingualZhEnInt8.id]: xAsrBilingualZhEnInt8,
+  [zipformerSpanishKroko.id]: zipformerSpanishKroko,
 } as const
 
 export type SherpawModelId = keyof typeof sherpawModels

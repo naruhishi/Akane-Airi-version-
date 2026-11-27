@@ -17,7 +17,7 @@ import Layouts from 'vite-plugin-vue-layouts'
 import VueMacros from 'vue-macros/vite'
 import VueRouter from 'vue-router/vite'
 
-import { paraformerBilingualZhEn, xAsrBilingualZhEnInt8, zipformerMultilingual } from '@proj-airi/provider-inference/sherpaw-transcription/models'
+import { paraformerBilingualZhEn, xAsrBilingualZhEnInt8, zipformerMultilingual, zipformerSpanishKroko } from '@proj-airi/provider-inference/sherpaw-transcription/models'
 import { createSettingsSearch } from '@proj-airi/stage-pages/vite/settings-search'
 import { sentrySourceMaps } from '@proj-airi/stage-shared/analytics/sentry-vite'
 import { speakerModel } from '@proj-airi/stage-shared/speaker-model'
@@ -30,7 +30,7 @@ import { defineConfig } from 'electron-vite'
 const stageUIAssetsRoot = resolve(join(import.meta.dirname, '..', '..', 'packages', 'stage-ui', 'src', 'assets'))
 const sharedCacheDir = resolve(join(import.meta.dirname, '..', '..', '.cache'))
 const settingsSearch = createSettingsSearch()
-const sherpawModels = [paraformerBilingualZhEn, zipformerMultilingual, xAsrBilingualZhEnInt8]
+const sherpawModels = [paraformerBilingualZhEn, zipformerMultilingual, xAsrBilingualZhEnInt8, zipformerSpanishKroko]
 /** Main downloads remote Sherpaw models. It must use the endpoint that the renderer plugin uses. */
 const sherpawModelEndpoint = resolveModelEndpoint()
 /**
@@ -385,8 +385,11 @@ export default defineConfig({
       // The voiceprint model adds about 28 MB, but users then enroll without a download that can fail.
       Sherpaw({
         models: [...sherpawModels, kwsModel, speakerModel],
-        developmentModels: [kwsModel, speakerModel],
-        bundledModels: env.SHERPAW_BUNDLE_MODELS === 'true' ? [xAsrBilingualZhEnInt8, kwsModel, speakerModel] : [kwsModel, speakerModel],
+        // No host serves a Spanish pack. The plugin builds it from the sherpa-onnx archive (about 156 MB).
+        developmentModels: [kwsModel, speakerModel, zipformerSpanishKroko],
+        bundledModels: env.SHERPAW_BUNDLE_MODELS === 'true'
+          ? [xAsrBilingualZhEnInt8, zipformerSpanishKroko, kwsModel, speakerModel]
+          : [zipformerSpanishKroko, kwsModel, speakerModel],
         cacheDir: sharedCacheDir,
         endpoint: sherpawModelEndpoint,
       }),

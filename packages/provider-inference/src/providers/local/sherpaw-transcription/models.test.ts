@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { defaultSherpawModelEndpoint, formatSherpawLanguageName, formatSherpawModelName, paraformerBilingualZhEn, selectSherpawModel, sherpawModelArtifactUrl, sherpawModels, sherpawModelsForLanguage, xAsrBilingualZhEnInt8, zipformerMultilingual } from './models'
+import { defaultSherpawModelEndpoint, formatSherpawLanguageName, formatSherpawModelName, paraformerBilingualZhEn, selectSherpawModel, sherpawModelArtifactUrl, sherpawModels, sherpawModelsForLanguage, xAsrBilingualZhEnInt8, zipformerMultilingual, zipformerSpanishKroko } from './models'
 
 describe('sherpaw model catalogue', () => {
   it('keeps the model name separate from its localized language list', () => {
@@ -17,7 +17,8 @@ describe('sherpaw model catalogue', () => {
     const models = Object.values(sherpawModels)
 
     expect(sherpawModelsForLanguage(models, 'ja').map(model => model.id)).toEqual(['zipformer-multilingual'])
-    expect(sherpawModelsForLanguage(models, 'zh').map(model => model.id)).toEqual(models.map(model => model.id))
+    expect(sherpawModelsForLanguage(models, 'zh').map(model => model.id)).toEqual(['paraformer-zh-en', 'zipformer-multilingual', 'x-asr-zh-en-480ms-int8'])
+    expect(sherpawModelsForLanguage(models, 'es').map(model => model.id)).toEqual(['zipformer-es-kroko'])
     expect(sherpawModelsForLanguage(models, 'all')).toEqual(models)
     expect(formatSherpawLanguageName('ja', 'en')).toBe('Japanese')
   })
@@ -28,6 +29,7 @@ describe('sherpaw model catalogue', () => {
     expect(selectSherpawModel(models, 'zh')?.id).toBe(xAsrBilingualZhEnInt8.id)
     expect(selectSherpawModel(models, 'zh', { isMobile: true })?.id).toBe(paraformerBilingualZhEn.id)
     expect(selectSherpawModel(models, 'ja')?.id).toBe(zipformerMultilingual.id)
+    expect(selectSherpawModel(models, 'es')?.id).toBe(zipformerSpanishKroko.id)
   })
 
   it('serves the same pinned artifacts from a configured endpoint', () => {
@@ -57,7 +59,7 @@ describe('sherpaw model catalogue', () => {
   })
 
   it('offers X-ASR INT8 from its pinned Sherpaw model pack', () => {
-    expect(Object.keys(sherpawModels)).toEqual(['paraformer-zh-en', 'zipformer-multilingual', 'x-asr-zh-en-480ms-int8'])
+    expect(Object.keys(sherpawModels)).toEqual(['paraformer-zh-en', 'zipformer-multilingual', 'x-asr-zh-en-480ms-int8', 'zipformer-es-kroko'])
     expect(xAsrBilingualZhEnInt8.recognizer).toBe('transducer')
     expect(xAsrBilingualZhEnInt8.modelingUnit).toBe('')
     expect(zipformerMultilingual.modelingUnit).toBe('cjkchar')
