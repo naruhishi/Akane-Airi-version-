@@ -9,7 +9,11 @@ const RUNTIME_PROMPT_KEYS = [
   'base.prompt.suffix',
 ]
 
-/** Returns the localized emotion and emoji prompt for each model request. */
+/**
+ * Returns the localized emotion and emoji prompt for each model request.
+ * A locale that translates `base.prompt.language` also tells the model which language to reply in.
+ * Other locales leave it out, because the English fallback would ask for English replies.
+ */
 export function useAiriRuntimePrompt() {
   const { locale, t, te } = useI18n()
 
@@ -20,10 +24,11 @@ export function useAiriRuntimePrompt() {
     return [
       t('base.prompt.emotion'),
       EMOTION_VALUES
-        .map(emotion => `- ${emotion} (Emotion for feeling ${EMOTION_EmotionMotionName_value[emotion]})`)
+        .map(emotion => t('base.prompt.emotion-item', { emotion, feeling: EMOTION_EmotionMotionName_value[emotion] }))
         .join('\n'),
       t('base.prompt.suffix'),
       t('base.prompt.emoji'),
-    ].join('\n\n')
+      te('base.prompt.language', locale.value) ? t('base.prompt.language') : '',
+    ].filter(Boolean).join('\n\n')
   })
 }

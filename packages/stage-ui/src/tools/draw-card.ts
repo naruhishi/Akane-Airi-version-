@@ -1,5 +1,6 @@
 import type { ChatSlicesCard, ToolContent } from '@proj-airi/core-agent'
 import type { Tool } from '@xsai/shared-chat'
+import type { ComposerTranslation } from 'vue-i18n'
 
 import { rawTool } from '@xsai/tool'
 import { array, description, literal, nullable, object, parseJson, pipe, safeParse, strictObject, string, union } from 'valibot'
@@ -58,15 +59,8 @@ export const drawCardContent: ToolContent = { kind: 'card', contentOf: cardOf }
  * - A model that failed with tools gets no tools, so the part applies only while the tool is in the list.
  * - Speech, copy, quotes, and cloud sync read only the text of a reply, so the text still says the answer.
  */
-export function composeDrawCardPrompt() {
-  return [
-    '',
-    '',
-    `Cards. When ${DRAW_CARD_TOOL_NAME} is in your tools, you can show a card inside your reply.`,
-    'Draw a card when the answer is structured: several items that each have values, a comparison of options, or a few figures that belong together. Answer in text when the answer is short, conversational, or one fact.',
-    'While you have the tool, show a table as a card, not as a markdown table.',
-    'When you draw a card, still say the answer itself in your text, because your text is spoken aloud and copied. Leave the details to the card instead of repeating them. This does not shorten a reply without a card, or an explanation that the user asks for.',
-  ].join('\n')
+export function composeDrawCardPrompt(t: ComposerTranslation) {
+  return `\n\n${t('base.prompt.cards', { tool: DRAW_CARD_TOOL_NAME })}`
 }
 
 /** How to write the program of a reply card. The tool returns it on the first call, so a turn without a card does not carry it. */

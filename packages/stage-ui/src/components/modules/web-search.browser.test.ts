@@ -1,3 +1,5 @@
+import type { ComposerTranslation } from 'vue-i18n'
+
 import en from '@proj-airi/i18n/locales/en'
 
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
@@ -13,7 +15,7 @@ import WebSearch from './web-search.vue'
 import { resolveLlmTools } from '../../stores/ai/chat-llm/tool-resolver'
 import { useLlmToolsetPromptsStore } from '../../stores/ai/chat-llm/toolset-prompts'
 import { useWebSearchStore } from '../../stores/modules/web-search'
-import { createWebSearchTools, parseWebSearchResults, WEB_SEARCH_TOOLSET_PROMPT } from '../../tools/web-search'
+import { composeWebSearchToolsetPrompt, createWebSearchTools, parseWebSearchResults } from '../../tools/web-search'
 
 let pinia: ReturnType<typeof createPinia>
 
@@ -29,8 +31,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+const i18n = createI18n({ legacy: false, locale: 'en', messages: { en } })
+
 function plugins() {
-  return [pinia, createI18n({ legacy: false, locale: 'en', messages: { en } })]
+  return [pinia, i18n]
 }
 
 describe('web search settings', () => {
@@ -84,7 +88,7 @@ describe('web search settings', () => {
     await screen.getByPlaceholder('Enter your DeepSeek API key').fill('deepseek-key')
     await screen.getByRole('switch').click()
     await nextTick()
-    expect(useLlmToolsetPromptsStore().activeToolsetPrompt).toContain(WEB_SEARCH_TOOLSET_PROMPT)
+    expect(useLlmToolsetPromptsStore().activeToolsetPrompt).toContain(composeWebSearchToolsetPrompt(((key: string) => i18n.global.t(key)) as ComposerTranslation))
 
     const request = vi.fn<typeof fetch>(async () => Response.json({ results: [{
       title: 'AIRI release',

@@ -31,4 +31,14 @@ describe('useAiriRuntimePrompt', () => {
     expect(prompt).toContain('base.prompt.suffix')
     expect(prompt).toContain('base.prompt.emoji')
   })
+
+  it('adds the reply language only for a locale that translates it', () => {
+    i18nMock.hasTranslation.mockImplementation((key: string) => key !== 'base.prompt.language')
+    expect(useAiriRuntimePrompt().value).not.toContain('base.prompt.language')
+
+    i18nMock.hasTranslation.mockReturnValue(true)
+    const prompt = useAiriRuntimePrompt().value
+    expect(prompt).toContain('base.prompt.emotion-item')
+    expect(prompt.endsWith('base.prompt.language')).toBe(true)
+  })
 })

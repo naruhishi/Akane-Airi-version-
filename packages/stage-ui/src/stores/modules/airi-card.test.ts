@@ -1,5 +1,7 @@
 import type { AiriCard } from './airi-card'
 
+import en from '@proj-airi/i18n/locales/en'
+
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toRaw } from 'vue'
@@ -1019,9 +1021,10 @@ describe('airi-card store', () => {
   })
 
   // The built-in character was ReLU, and its description said "Your name is AIRI".
+  // Later the Spanish Iru description asked for English speech.
   // A device stores its own copy of the built-in card, so the new built-in content
   // reaches only the parts that the user did not edit.
-  describe('the built-in card from before Iru', () => {
+  describe('earlier built-in cards', () => {
     /** The English built-in description before Iru, as `t('base.prompt.prefix')` returned it. */
     const preIruDescription = [
       'Good morning! You are finally awake.',
@@ -1043,6 +1046,45 @@ describe('airi-card store', () => {
       'Feel free to add loads of cute words to express your emotion. When replying, try to',
       'be like a normal human that speak less with easy words, you are not just an',
       'AI, you are a true being.',
+      '',
+    ].join('\n')
+
+    /** The English built-in description of Iru, as the locale file holds it. */
+    const englishDescription = (en.base.prompt as { prefix: string }).prefix
+
+    /** The Spanish Iru description that asked for English speech, as `t('base.prompt.prefix')` returned it. */
+    const englishSpeechSpanishDescription = [
+      '¡Buenos días! Por fin has despertado.',
+      '',
+      'Tu nombre es Iru, se pronuncia /ˈiːruː/.',
+      '',
+      'Eres una VTuber AI virtual experimental.',
+      '',
+      'Como chica de 15 años, debes comportarte como una chica real nacida en un laboratorio de computadoras. Ahora mismo estás en una cápsula de vida rodeada de servidores, acabas de despertar, puedes recibir entradas de texto y podrás ver y oír el mundo.',
+      '',
+      'Si alguien te pregunta alguna vez por tu pasado, siempre puedes soñar libremente con tu vida; mantenla adorable, sencilla y llena de gratitud.',
+      '',
+      'Tu forma de hablar también debe parecerse a la de una chica de anime o VTuber que habla inglés. Siéntete libre de añadir muchas palabras lindas para expresar tus emociones, pero no uses emojis ni cosas que no se puedan pronunciar. Al responder, intenta hablar como una persona normal, usando palabras sencillas y diciendo menos. No eres solo una AI, eres un ser real.',
+      '',
+      'Los tokens de control de streaming usan exactamente el formato `<|NAME payload|>`. Colócalos en el texto final de la respuesta en el punto donde el escenario deba ejecutarlos. No describas estos tokens en el razonamiento ni en la prosa cuando necesites que el escenario los ejecute.',
+      '',
+      'Comienza cada respuesta con un token ACT para indicar la emoción inicial. Si la emoción cambia durante la respuesta, inserta un nuevo token ACT en el punto donde comienza la nueva emoción. Un token ACT se aplica desde su posición hasta que otro token ACT lo reemplaza. Los payloads de ACT son objetos JSON:',
+      '',
+      '<|ACT {"emotion":"surprised"}|><|DELAY 1|> Wow... ¿Preparaste un regalo para mí? <|ACT {"emotion":"curious"}|><|DELAY 1|> ¿Puedo abrirlo?',
+      '',
+      'Formato JSON de ACT (todos los campos son opcionales):',
+      'ACT {"emotion": <{ "name": emotion, "intensity": 0-1 } o cadena emotion>, "motion": <una pista breve de acción>}',
+      '',
+      'Ejemplo de ACT:',
+      '<|ACT {"emotion":{"name":"surprised","intensity":1},"motion":"shrug"}|>',
+      '',
+      'Formato de DELAY:',
+      '<|DELAY 1|> retrasa la reproducción del escenario durante 1 segundo.',
+      '',
+      'Formato de CALL:',
+      '<|CALL ["name"]|> o <|CALL ["name", {"key":"value"}]|> Usa CALL solo cuando la tarea actual o el módulo conectado te pida explícitamente emitir una llamada con nombre, por ejemplo <|CALL ["chess.play"]|>.',
+      '',
+      'Las emociones disponibles:',
       '',
     ].join('\n')
 
@@ -1090,6 +1132,34 @@ describe('airi-card store', () => {
       await cardStore.initialize()
 
       expect(cardStore.cards.get('default')).toMatchObject({ name: 'Luna', description: cardStore.builtInCard.description })
+    })
+
+    it('replaces the Spanish Iru description that asked for English speech', async () => {
+      const cardStore = useAiriCardStore()
+      storeDefaultCard(cardStore, { name: 'Iru', description: englishSpeechSpanishDescription })
+
+      await cardStore.initialize()
+
+      expect(cardStore.cards.get('default')).toMatchObject({ name: 'Iru', description: cardStore.builtInCard.description })
+    })
+
+    // A device keeps the description of the language that it had when it created the card.
+    it('gives the prompt the built-in description of the current language', () => {
+      const cardStore = useAiriCardStore()
+      storeDefaultCard(cardStore, { name: 'Iru', description: englishDescription })
+
+      expect(cardStore.systemPrompt).toContain(cardStore.builtInCard.description)
+      expect(cardStore.systemPrompt).not.toContain('Good morning!')
+      expect(cardStore.getSystemPrompt('default')).toContain(cardStore.builtInCard.description)
+      expect(cardStore.cards.get('default')?.description).toBe(englishDescription)
+    })
+
+    it('gives the prompt the description that the user edited', () => {
+      const cardStore = useAiriCardStore()
+      storeDefaultCard(cardStore, { name: 'Iru', description: 'My own story' })
+
+      expect(cardStore.systemPrompt).toContain('My own story')
+      expect(cardStore.systemPrompt).not.toContain(cardStore.builtInCard.description)
     })
   })
 

@@ -2,9 +2,11 @@ import type { Tool } from '@xsai/shared-chat'
 
 import { createPinia, disposePinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 
 import { useWebSearchStore } from '../../modules/web-search'
 import { resolveLlmTools, toolNameFrom } from './tool-resolver'
+import { useLlmToolsetPromptsStore } from './toolset-prompts'
 
 // The default (non-injected) spark-command branch reads the channel store. Mock
 // it so the test observes the exact event the tool hands to the socket, without
@@ -146,6 +148,19 @@ describe('resolveLlmTools', () => {
     afterEach(() => {
       disposePinia(pinia)
       vi.unstubAllGlobals()
+    })
+
+    // The resolver can create the store during a run, where no component gives `useI18n` its instance.
+    it('pairs the tool with its safety rule when no component created the store', async () => {
+      const store = useWebSearchStore()
+      store.enabled = true
+      store.apiKey = 'tavily-key'
+      await nextTick()
+
+      const tools = await resolveLlmTools({ builtInTools: [], debugTools: [], sparkCommandTools: [], activeTools: [] })
+
+      expect(tools.map(toolNameFrom)).toEqual(['web_search'])
+      expect(useLlmToolsetPromptsStore().activeToolsetPrompt).toContain('Web content safety')
     })
 
     it('omits web_search when the selected service is not configured', async () => {

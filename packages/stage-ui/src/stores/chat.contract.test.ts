@@ -3,6 +3,7 @@ import type { GenerationProvider } from '@proj-airi/provider-inference'
 import type { TraceRecord, TraceSpanBegin, TraceSpanEnd } from '@proj-airi/trace-kit'
 import type { Tool, ToolExecuteOptions } from '@xsai/shared-chat'
 import type { SyncedPiniaRuntime } from 'pinia-plugin-synced'
+import type { ComposerTranslation } from 'vue-i18n'
 
 import type { McpExecutionOptions } from '../tools/mcp'
 import type { ChatHistoryItem, StreamingAssistantMessage } from '../types/chat'
@@ -31,7 +32,7 @@ import {
 import { composeDrawCardPrompt } from '../tools/draw-card'
 import { composeMemoryPrompt } from '../tools/memory'
 import { useChatStore } from './chat'
-import { CHAT_FORMAT_RULES } from './chat/prompt-recipe'
+import { composeSystemPrompt } from './chat/prompt-recipe'
 import { characterMembersOfMeta } from './chat/session-members'
 import { useContextObservabilityStore } from './devtools/context-observability'
 import { useMemoryStore } from './memory'
@@ -101,6 +102,9 @@ vi.mock('./chat/context-providers', () => ({
   createRuntimePromptContext: (prompt: string) => createRuntimePromptContextMock(prompt),
   createUserAccountContext: () => createUserAccountContextMock(),
 }))
+
+/** The same translator that the mocked `useI18n` gives the chat store. */
+const translate = ((key: string) => key) as ComposerTranslation
 
 vi.mock('vue-i18n', () => ({
   useI18n: () => ({
@@ -1911,8 +1915,8 @@ describe('chat store contract', () => {
     await store.ingest('second', { model: 'gpt-test', chatProvider: provider })
 
     // The owner's run reads the memory index and, with reply cards on by default, when to draw a card after the identity.
-    const after = `${composeMemoryPrompt('')}${composeDrawCardPrompt()}`
-    expect(systemTexts).toEqual([`${CHAT_FORMAT_RULES}system prompt${after}`, `${CHAT_FORMAT_RULES}edited prompt${after}`])
+    const after = `${composeMemoryPrompt('', translate)}${composeDrawCardPrompt(translate)}`
+    expect(systemTexts).toEqual([`${composeSystemPrompt('system prompt', translate)}${after}`, `${composeSystemPrompt('edited prompt', translate)}${after}`])
   })
 
   it('keeps hook order and composes context prompt after system message', async () => {
@@ -2014,7 +2018,7 @@ describe('chat store contract', () => {
     if (composedMessages[0].type !== 'system' || composedMessages[1].type !== 'user')
       throw new Error('Expected system and user turns')
     expect(composedMessages[0].content).toEqual([
-      { type: 'text', text: `${CHAT_FORMAT_RULES}system prompt${composeMemoryPrompt('')}${composeDrawCardPrompt()}` },
+      { type: 'text', text: `${composeSystemPrompt('system prompt', translate)}${composeMemoryPrompt('', translate)}${composeDrawCardPrompt(translate)}` },
       { type: 'text', text: '\n\nPlugin toolset guidance.' },
     ])
     expect(composedMessages[1].content[0]).toMatchObject({

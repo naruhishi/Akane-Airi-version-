@@ -78,12 +78,13 @@ const builtInDescriptions = Object.values(localeMessages).flatMap((messages) => 
 })
 
 /**
- * SHA-256 of the built-in description in each language before the built-in character changed from ReLU to Iru.
+ * SHA-256 of each earlier built-in description: every language before the built-in character changed from ReLU to Iru,
+ * and the Spanish Iru text that asked for English speech.
  * A stored `default` card with one of these descriptions has no description edit, so `initialize` gives it the current text.
  * Each hash is of the text that `t('base.prompt.prefix')` returned. It differs from the raw message where the message has
  * literal interpolations such as `{'|'}`.
  */
-const preIruBuiltInDescriptionHashes = new Set([
+const outdatedBuiltInDescriptionHashes = new Set([
   '2a371f367e4330f4cec6b615ea6ea5e7d910d98dd5a14800a805f1c5d84d2ea5', // en
   '47db7cdf33e9e15f9f90f3343ee74207e840a772a7fabe4257d885f7496a7617', // es
   '1013da06f671c9e87fe5e68fbe196d53c30d3b2fcd50d8c7e90548482b9c5ae1', // fr
@@ -94,6 +95,7 @@ const preIruBuiltInDescriptionHashes = new Set([
   '229ca59d6e5c49af637c8b870024de987645f56d02969bacb9d0b66e2267acdb', // vi
   '9df316e297f4cbac131c42eb79ab2177cd31232cb8f3229f47d9888ca80476a9', // zh-Hans
   '97cbaec5ee5ad2589a16499385ca61044c6e9f69d17adf435b14d73be6299e85', // zh-Hant
+  '2fb2ecbdab04b2e1903c686862c7d78a717ddc77dc3b24983d65910ea7e7aa7b', // es, Iru with English speech
 ])
 
 async function sha256Hex(text: string) {
@@ -1127,10 +1129,10 @@ export const useAiriCardStore = defineStore('airi-card', () => {
   })
 
   // NOTICE:
-  // The stored `default` card is a copy of the built-in ReLU card.
-  // Give it the name and the description of Iru, except the parts that the user edited.
-  // Source: https://github.com/moeru-ai/airi/pull/3287
-  // Removal condition: two stable releases after the release in which every locale names Iru.
+  // The stored `default` card copies the ReLU card, or the Spanish Iru card that asked for English speech.
+  // Give it the current name and description of Iru, except the edits of the user.
+  // Source: https://github.com/moeru-ai/airi/pull/3287 and the Akane Spanish prompt change.
+  // Removal condition: two stable releases after both changes.
   /**
    * Runs in the leader at the end of `initialize` and before each card sync run.
    * Sync can run before `initialize`, and an unmigrated card sends `ReLU` as a name edit.
@@ -1138,7 +1140,7 @@ export const useAiriCardStore = defineStore('airi-card', () => {
    */
   async function migratePreIruCard() {
     const description = cards.value.get('default')?.description ?? ''
-    const builtInDescription = preIruBuiltInDescriptionHashes.has(await sha256Hex(description))
+    const builtInDescription = outdatedBuiltInDescriptionHashes.has(await sha256Hex(description))
     // A sync run can change the card during the digest. Read it again, so the write keeps that change.
     const card = toRaw(cards.value.get('default'))
     if (!card)
@@ -1381,13 +1383,25 @@ export const useAiriCardStore = defineStore('airi-card', () => {
     return new Map([...cards.value].map(([id, card]) => [id, resolveModules(card.extensions.airi.modules, defaults)]))
   })
 
+  /**
+   * The card that a prompt reads. The `default` card with an unedited description gets the built-in text of the
+   * current language, so the persona follows a language change. The stored card keeps its text.
+   */
+  function promptCardOf(characterId: string) {
+    const card = cards.value.get(characterId)
+    if (characterId !== 'default' || !card || !builtInDescriptions.includes(card.description ?? ''))
+      return card
+
+    return { ...card, description: builtInCard.value.description }
+  }
+
   function getSystemPrompt(characterId: string) {
     // Live2D controls are inspected only for the active Avatar Model. Another
     // Character gets its prompt without ACT controls until it becomes active.
     if (characterId === activeCardId.value)
-      return resolveSystemPrompt(cards.value.get(characterId), enabledLive2DExpressions.value, enabledLive2DMotions.value)
+      return resolveSystemPrompt(promptCardOf(characterId), enabledLive2DExpressions.value, enabledLive2DMotions.value)
 
-    return resolveSystemPrompt(cards.value.get(characterId), emptyLive2DExpressions, emptyLive2DMotions)
+    return resolveSystemPrompt(promptCardOf(characterId), emptyLive2DExpressions, emptyLive2DMotions)
   }
 
   /**
@@ -1476,7 +1490,7 @@ export const useAiriCardStore = defineStore('airi-card', () => {
     clearUnavailableProviderSelections,
 
     systemPrompt: computed(() => resolveSystemPrompt(
-      activeCard.value,
+      promptCardOf(activeCardId.value),
       enabledLive2DExpressions.value,
       enabledLive2DMotions.value,
     )),

@@ -1,8 +1,23 @@
+import type { ComposerTranslation, NamedValue } from 'vue-i18n'
+
 import type { MemoryEntry, MemoryWrite } from '../types/memory'
 
+import en from '@proj-airi/i18n/locales/en'
+import es from '@proj-airi/i18n/locales/es'
+
 import { describe, expect, it, vi } from 'vitest'
+import { createI18n } from 'vue-i18n'
 
 import { composeMemoryPrompt, createMemoryTools, FORGET_MEMORY_TOOL_NAME, READ_MEMORY_TOOL_NAME, WRITE_MEMORY_TOOL_NAME } from './memory'
+
+/** Renders the real messages. The prompt builders take the untyped translator that `useI18n()` gives the app. */
+function translatorFor(locale: string) {
+  const { t } = createI18n({ legacy: false, locale, fallbackLocale: 'en', messages: { en, es } }).global
+  return ((key: string, named: NamedValue = {}) => t(key, named)) as ComposerTranslation
+}
+
+const t = translatorFor('en')
+const tEs = translatorFor('es')
 
 const entry: MemoryEntry = { id: 'nickname-id', description: 'What the owner likes to be called.', body: 'Yumeka.', updatedAt: 0 }
 
@@ -44,10 +59,21 @@ describe('memory tools', () => {
   })
 
   it('asks for few, plain writes and shows the index', () => {
-    expect(composeMemoryPrompt('General:\n- nickname-id: d')).toContain('Memory index:\nGeneral:\n- nickname-id: d')
-    expect(composeMemoryPrompt('')).toContain('An index line that already states the fact needs no read.')
-    expect(composeMemoryPrompt('')).toContain('Most turns save nothing.')
-    expect(composeMemoryPrompt('')).toContain('Never save what a recipe already holds')
-    expect(composeMemoryPrompt('')).toContain('The memory index is empty.')
+    expect(composeMemoryPrompt('General:\n- nickname-id: d', t)).toContain('Memory index:\nGeneral:\n- nickname-id: d')
+    expect(composeMemoryPrompt('', t)).toContain('An index line that already states the fact needs no read.')
+    expect(composeMemoryPrompt('', t)).toContain('Most turns save nothing.')
+    expect(composeMemoryPrompt('', t)).toContain('Never save what a recipe already holds')
+    expect(composeMemoryPrompt('', t)).toContain('The memory index is empty.')
+    expect(composeMemoryPrompt('', t)).toContain(`Read entries with ${READ_MEMORY_TOOL_NAME} when`)
+  })
+
+  it('writes the memory rules in the current language and keeps the tool names', () => {
+    const prompt = composeMemoryPrompt('General:\n- nickname-id: d', tEs)
+
+    expect(prompt).toContain(`Lee entradas con ${READ_MEMORY_TOOL_NAME}`)
+    expect(prompt).toContain(`Guarda con ${WRITE_MEMORY_TOOL_NAME}`)
+    expect(prompt).toContain(`con ${FORGET_MEMORY_TOOL_NAME}`)
+    expect(prompt).toContain('Índice de memoria:\nGeneral:\n- nickname-id: d')
+    expect(prompt).not.toContain('Long-term memory.')
   })
 })

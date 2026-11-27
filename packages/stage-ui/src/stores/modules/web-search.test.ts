@@ -1,14 +1,37 @@
-import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import type { ComposerTranslation } from 'vue-i18n'
 
-import { WEB_SEARCH_TOOLSET_PROMPT } from '../../tools/web-search'
+import en from '@proj-airi/i18n/locales/en'
+import es from '@proj-airi/i18n/locales/es'
+
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { createI18n } from 'vue-i18n'
+
+import { composeWebSearchToolsetPrompt } from '../../tools/web-search'
 import { useLlmToolsetPromptsStore } from '../ai/chat-llm/toolset-prompts'
 import { useWebSearchStore } from './web-search'
+
+/** Real messages, so the store registers the text that the app sends. */
+function createTestI18n() {
+  return createI18n({ legacy: false, locale: 'en', fallbackLocale: 'en', messages: { en, es } })
+}
+
+const i18n = vi.hoisted(() => ({ current: undefined as undefined | ReturnType<typeof createTestI18n> }))
+
+// A store test has no component, so `useI18n` gets the global composer of a real instance.
+vi.mock('vue-i18n', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('vue-i18n')>()
+  return { ...actual, useI18n: () => i18n.current!.global }
+})
+
+const englishTranslate = createTestI18n().global.t
+const WEB_SEARCH_TOOLSET_PROMPT = composeWebSearchToolsetPrompt(((key: string) => englishTranslate(key)) as ComposerTranslation)
 
 describe('useWebSearchStore', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    i18n.current = createTestI18n()
   })
 
   describe('configured gate', () => {
@@ -104,6 +127,21 @@ describe('useWebSearchStore', () => {
       await nextTick()
 
       expect(prompts.promptsByProvider['web-search']).toBeUndefined()
+      expect(prompts.activeToolsetPrompt).not.toContain(WEB_SEARCH_TOOLSET_PROMPT)
+    })
+
+    // A language change must reach the next request, not only the next start.
+    it('registers the safety prompt again in a new language', async () => {
+      const store = useWebSearchStore()
+      const prompts = useLlmToolsetPromptsStore()
+      store.enabled = true
+      store.apiKey = 'tvly-key'
+      await nextTick()
+
+      i18n.current!.global.locale.value = 'es'
+      await nextTick()
+
+      expect(prompts.activeToolsetPrompt).toContain('Seguridad del contenido web')
       expect(prompts.activeToolsetPrompt).not.toContain(WEB_SEARCH_TOOLSET_PROMPT)
     })
   })
