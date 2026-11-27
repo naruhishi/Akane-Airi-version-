@@ -31,6 +31,7 @@ import { usePerfTracerBridgeStore } from '@proj-airi/stage-ui/stores/perf-tracer
 import { listProvidersForPluginHost, shouldPublishPluginHostCapabilities } from '@proj-airi/stage-ui/stores/plugin-host-capabilities'
 import { useSettings, useSettingsAudioDevice } from '@proj-airi/stage-ui/stores/settings'
 import { useSettingsStageModel } from '@proj-airi/stage-ui/stores/settings/stage-model'
+import { setWebSearchFetch } from '@proj-airi/stage-ui/tools/web-search'
 import { useTheme } from '@proj-airi/ui'
 import { isEqual } from 'es-toolkit'
 import { storeToRefs } from 'pinia'
@@ -69,6 +70,7 @@ import {
   electronPluginUnload,
 } from '../shared/eventa/plugin/host'
 import { electronPluginToolsChanged } from '../shared/eventa/plugin/tools'
+import { electronWebSearchRequest } from '../shared/eventa/web-search'
 import { initializeElectronAuthCallbackBridge } from './bridges/electron-auth-callback'
 import { initializeIOTraceHubBridge } from './bridges/io-trace-hub'
 import { initializeStageThreeRuntimeTraceBridge } from './bridges/stage-three-runtime-trace'
@@ -124,6 +126,17 @@ setSherpawModelAssetHost({
 setLocalLlmHost({
   listModels: useElectronEventaInvoke(electronLocalLlmListModels),
   connect: useElectronEventaInvoke(electronLocalLlmConnect),
+})
+// Serper and a self-hosted SearXNG send no CORS headers, so main sends their requests.
+const sendWebSearchRequest = useElectronEventaInvoke(electronWebSearchRequest)
+setWebSearchFetch(async (input, init) => {
+  const response = await sendWebSearchRequest({
+    url: input instanceof Request ? input.url : String(input),
+    method: init?.method === 'POST' ? 'POST' : 'GET',
+    headers: Object.fromEntries(new Headers(init?.headers)),
+    ...(typeof init?.body === 'string' ? { body: init.body } : {}),
+  })
+  return new Response(response.body, { status: response.status, headers: { 'content-type': response.contentType } })
 })
 const getMainLocale = useElectronEventaInvoke(i18nGetLocale)
 const setLocale = useElectronEventaInvoke(i18nSetLocale)

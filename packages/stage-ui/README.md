@@ -209,8 +209,14 @@ Model selection, acoustic echo classification, and enrollment remain external in
 
 ## Web search
 
-Open **Settings → Modules → Web Search**, select **Tavily** or **DeepSeek**, enter that service's API key, and enable search.
-Tavily is the default. Each service keeps its own device-local key when you switch services.
+Open **Settings → Modules → Web Search**, select a service, enter its API key or address, and enable search.
+The services are **Tavily**, **DeepSeek**, **Google (Serper)**, and **SearXNG**. Tavily is the default.
+Each service keeps its own device-local key when you switch services.
+
+- Serper returns Google results. It needs a Serper API key.
+- SearXNG is a self-hosted metasearch engine. It needs the address of the instance, and its `settings.yml` must list `json` in `search.formats`.
+  **Google results only** sends `engines=google`.
+- A host can call `setWebSearchFetch` to send the Serper and SearXNG requests. The desktop app sends them from its main process, because SearXNG sends no CORS headers.
 These credentials are independent of the chat provider. Any chat model that supports tool calls can use the selected search service.
 Resetting settings clears both keys and restores Tavily with search disabled.
 

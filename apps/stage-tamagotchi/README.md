@@ -45,16 +45,25 @@ Open **Settings → Providers → Local models** to manage it.
 - The engine is a pinned llama.cpp release. Windows offers CUDA, Vulkan, and CPU builds. Linux offers Vulkan and CPU. macOS on Apple silicon offers Metal.
   On Windows, the default is CUDA when Chromium reports an NVIDIA GPU.
 - The catalog lists pinned GGUF files. Each download goes to a `.part` file and moves into place only when its size and SHA-256 match.
+- A catalog model with a projector file reads images. Qwen3 VL 4B is one. The provider declares image input for it, so the chat sends images and screenshots to it.
 - A custom GGUF file stays where it is. Removing it only takes it off the list.
+- The default context is 16384 tokens, because the system prompt and the tool schemas of AIRI do not fit in 8192 with a chat history.
+- **Thinking** is off by default. Then llama-server starts with `--reasoning off`, and answers start sooner. `--jinja` keeps tool calls on.
 - Engines, models, and `settings.json` are in `<userData>/local-llm`.
 
 `LocalLlmManager` in `src/main/services/airi/local-llm` runs one llama-server on `127.0.0.1`, with a random port and a random API key.
 `--fit` and `--n-gpu-layers auto` of llama.cpp place as many layers on the GPU as fit.
 Each chat request calls `electronLocalLlmConnect` with its model. Main starts the server, or switches it when the model changes, and returns the endpoint.
 So the model picker of the chat switches the model, and the **Use** button of the settings page loads it at once.
+A change of the engine, the context size, or the thinking setting stops the server. The next chat request starts it with the new values.
 Requests run one after another, so two chat windows cannot start two servers. The server stops before the app quits.
 
 To pin a new llama.cpp release, change `LLAMA_CPP_TAG` and every engine size and SHA-256 in `catalog.ts`.
+
+## Web search requests
+
+`setupWebSearchProxy` in `src/main/services/airi/web-search` sends the Serper and SearXNG requests of the `web_search` tool.
+It accepts only a POST to the Serper endpoint and a GET of a SearXNG `/search` URL with `format=json`. It refuses every other request.
 
 ## Local model files
 

@@ -28,6 +28,7 @@ vi.mock('./catalog', async (importOriginal) => {
     catalogModels: [
       { id: 'tiny', name: 'Tiny', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('tiny.gguf', 'tiny weights')] },
       { id: 'small', name: 'Small', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('small.gguf', 'small weights')] },
+      { id: 'seeing', name: 'Seeing', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('seeing.gguf', 'seeing weights')], projector: pin('mmproj-seeing.gguf', 'projector weights') },
     ],
     // The engine archive is built in `beforeEach`, because its bytes come from `tar`.
     engineBuilds: { 'linux-x64': [{ backend: 'cpu', archives: [] }] },
@@ -110,7 +111,8 @@ describe('localLlmManager', () => {
     expect(server.start).toHaveBeenCalledTimes(1)
     expect(server.start).toHaveBeenLastCalledWith(expect.objectContaining({
       alias: 'tiny',
-      contextSize: 8192,
+      contextSize: 16384,
+      reasoning: false,
       executable: expect.stringMatching(/llama-server$/),
       model: expect.stringMatching(/tiny\.gguf$/),
     }))
@@ -119,6 +121,34 @@ describe('localLlmManager', () => {
     expect(server.start).toHaveBeenCalledTimes(2)
     expect(server.stop).toHaveBeenCalled()
     expect(manager.getState().server).toEqual({ status: 'ready', modelId: 'small' })
+  })
+
+  it('downloads the projector of a vision model and starts the server with it', async () => {
+    const { manager, server } = await createManager()
+    await manager.installEngine('cpu')
+    await manager.installModel('seeing')
+
+    expect(manager.listModels()).toEqual([expect.objectContaining({ id: 'seeing', vision: true })])
+    await manager.connect('seeing')
+
+    expect(server.start).toHaveBeenLastCalledWith(expect.objectContaining({
+      model: expect.stringMatching(/seeing\.gguf$/),
+      projector: expect.stringMatching(/mmproj-seeing\.gguf$/),
+    }))
+  })
+
+  it('restarts the server when the thinking setting changes', async () => {
+    const { manager, server } = await createManager()
+    await manager.installEngine('cpu')
+    await manager.installModel('tiny')
+    await manager.connect('tiny')
+
+    await manager.setReasoning(true)
+    expect(server.running).toBe(false)
+    await manager.connect('tiny')
+
+    expect(server.start).toHaveBeenLastCalledWith(expect.objectContaining({ reasoning: true }))
+    expect(manager.getState().reasoning).toBe(true)
   })
 
   it('runs concurrent connects one after another', async () => {

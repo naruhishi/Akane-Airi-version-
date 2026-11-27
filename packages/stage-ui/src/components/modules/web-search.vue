@@ -7,10 +7,12 @@ import { useWebSearchStore } from '../../stores/modules/web-search'
 
 const { t } = useI18n()
 const webSearchStore = useWebSearchStore()
-const { enabled, provider, activeApiKey, configured } = storeToRefs(webSearchStore)
+const { enabled, provider, activeApiKey, configured, searxngUrl, searxngGoogleOnly } = storeToRefs(webSearchStore)
 const providers = [
   { label: 'Tavily', value: 'tavily' },
   { label: 'DeepSeek', value: 'deepseek' },
+  { label: 'Google (Serper)', value: 'serper' },
+  { label: 'SearXNG', value: 'searxng' },
 ]
 </script>
 
@@ -36,6 +38,27 @@ const providers = [
       :description="t('settings.pages.modules.web-search.deepseek.api-key-description')"
       :placeholder="t('settings.pages.modules.web-search.deepseek.api-key-placeholder')"
     />
+    <FieldInput
+      v-else-if="provider === 'serper'"
+      v-model="activeApiKey"
+      type="password"
+      :label="t('settings.pages.modules.web-search.serper.api-key')"
+      :description="t('settings.pages.modules.web-search.serper.api-key-description')"
+      :placeholder="t('settings.pages.modules.web-search.serper.api-key-placeholder')"
+    />
+    <template v-else-if="provider === 'searxng'">
+      <FieldInput
+        v-model="searxngUrl"
+        :label="t('settings.pages.modules.web-search.searxng.url')"
+        :description="t('settings.pages.modules.web-search.searxng.url-description')"
+        placeholder="http://localhost:8080"
+      />
+      <FieldCheckbox
+        v-model="searxngGoogleOnly"
+        :label="t('settings.pages.modules.web-search.searxng.google-only')"
+        :description="t('settings.pages.modules.web-search.searxng.google-only-description')"
+      />
+    </template>
     <FieldInput
       v-else
       v-model="activeApiKey"

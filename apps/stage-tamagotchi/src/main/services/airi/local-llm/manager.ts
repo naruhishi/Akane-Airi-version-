@@ -23,7 +23,8 @@ import { assetFileName, catalogModels, engineBuilds, LLAMA_CPP_TAG } from './cat
 import { downloadPinnedAsset } from './download'
 import { LlamaServer } from './llama-server'
 
-const DEFAULT_CONTEXT_SIZE = 8192
+/** AIRI sends a long system prompt and many tool schemas. 8192 tokens do not hold them with a chat history. */
+const DEFAULT_CONTEXT_SIZE = 16384
 const MIN_CONTEXT_SIZE = 2048
 const MAX_CONTEXT_SIZE = 131072
 
@@ -33,6 +34,7 @@ const settingsSchema = v.object({
   backend: v.optional(backendSchema),
   contextSize: v.optional(v.pipe(v.number(), v.integer(), v.minValue(MIN_CONTEXT_SIZE), v.maxValue(MAX_CONTEXT_SIZE)), DEFAULT_CONTEXT_SIZE),
   customModels: v.optional(v.array(v.object({ id: v.string(), name: v.string(), path: v.string() })), []),
+  reasoning: v.optional(v.boolean(), false),
 })
 
 type Settings = v.InferOutput<typeof settingsSchema>
@@ -59,7 +61,13 @@ interface RunningServer {
   modelId: string
   backend: LocalLlmBackend
   contextSize: number
+  reasoning: boolean
   endpoint: LocalLlmEndpoint
+}
+
+/** Every file of a catalog model: its GGUF parts, then its projector. */
+function modelAssets(model: CatalogModel) {
+  return model.projector ? [...model.files, model.projector] : model.files
 }
 
 interface DownloadState extends LocalLlmDownload {
@@ -136,6 +144,7 @@ export class LocalLlmManager {
       backends: this.builds.map(build => build.backend),
       backend: this.backend,
       contextSize: this.settings.contextSize,
+      reasoning: this.settings.reasoning,
       engines: this.builds.map(build => ({
         backend: build.backend,
         installed: this.installedEngines.has(build.backend),
@@ -146,9 +155,10 @@ export class LocalLlmManager {
         name: model.name,
         description: model.description,
         license: model.license,
-        sizeBytes: model.files.reduce((sum, file) => sum + file.size, 0),
+        sizeBytes: modelAssets(model).reduce((sum, file) => sum + file.size, 0),
         ramGiB: model.ramGiB,
         vramGiB: model.vramGiB,
+        vision: model.projector !== undefined,
         installed: this.installedModels.has(model.id),
       })),
       custom: this.settings.customModels.map(model => ({ ...model, missing: this.missingCustomModels.has(model.id) })),
@@ -162,7 +172,7 @@ export class LocalLlmManager {
     return [
       ...catalogModels
         .filter(model => this.installedModels.has(model.id))
-        .map(model => ({ id: model.id, name: model.name, description: model.description })),
+        .map(model => ({ id: model.id, name: model.name, description: model.description, vision: model.projector !== undefined })),
       ...this.settings.customModels
         .filter(model => !this.missingCustomModels.has(model.id))
         .map(model => ({ id: model.id, name: model.name, description: model.path })),
@@ -202,9 +212,10 @@ export class LocalLlmManager {
 
   async installModel(id: string): Promise<void> {
     const model = this.catalogModel(id)
-    await this.runDownload(`model:${id}`, model.files.reduce((sum, file) => sum + file.size, 0), async (signal, report) => {
+    const assets = modelAssets(model)
+    await this.runDownload(`model:${id}`, assets.reduce((sum, file) => sum + file.size, 0), async (signal, report) => {
       let done = 0
-      for (const file of model.files) {
+      for (const file of assets) {
         const destination = this.modelFile(file)
         if (await fileSize(destination) !== file.size)
           await downloadPinnedAsset({ asset: file, destination, download: this.options.download, signal, onProgress: loaded => report(done + loaded) })
@@ -232,7 +243,7 @@ export class LocalLlmManager {
       await this.saveSettings({ ...this.settings, customModels: this.settings.customModels.filter(model => model.id !== id) })
     }
     else {
-      for (const file of this.catalogModel(id).files)
+      for (const file of modelAssets(this.catalogModel(id)))
         await rm(this.modelFile(file), { force: true })
     }
     this.downloads.delete(`model:${id}`)
@@ -274,20 +285,31 @@ export class LocalLlmManager {
     this.emit()
   }
 
+  /** Saves the thinking setting. The running server stops, so the next chat request starts it with the new setting. */
+  async setReasoning(reasoning: boolean): Promise<void> {
+    await this.saveSettings({ ...this.settings, reasoning })
+    if (this.runningServer && this.runningServer.reasoning !== reasoning)
+      await this.serialize(() => this.stopServer())
+    this.emit()
+  }
+
   /** Starts llama-server with the model, or switches the running server to it. */
   async connect(modelId: string): Promise<LocalLlmEndpoint> {
     return await this.serialize(async () => {
+      const { contextSize, reasoning } = this.settings
       const running = this.runningServer
-      if (running && this.server.running && running.modelId === modelId && running.backend === this.backend && running.contextSize === this.settings.contextSize)
+      if (running && this.server.running && running.modelId === modelId && running.backend === this.backend
+        && running.contextSize === contextSize && running.reasoning === reasoning) {
         return running.endpoint
+      }
 
-      const model = await this.modelPath(modelId)
+      const files = await this.modelFiles(modelId)
       const executable = await this.executable(this.backend)
       await this.stopServer()
       this.setServerState({ status: 'starting', modelId })
       try {
-        const endpoint = await this.server.start({ executable, model, alias: modelId, contextSize: this.settings.contextSize })
-        this.runningServer = { modelId, backend: this.backend, contextSize: this.settings.contextSize, endpoint }
+        const endpoint = await this.server.start({ executable, ...files, alias: modelId, contextSize, reasoning })
+        this.runningServer = { modelId, backend: this.backend, contextSize, reasoning, endpoint }
         this.setServerState({ status: 'ready', modelId })
         return endpoint
       }
@@ -367,7 +389,7 @@ export class LocalLlmManager {
     const models = new Set<string>()
     for (const model of catalogModels) {
       let complete = true
-      for (const file of model.files) {
+      for (const file of modelAssets(model)) {
         if (await fileSize(this.modelFile(file)) !== file.size) {
           complete = false
           break
@@ -386,19 +408,22 @@ export class LocalLlmManager {
     this.missingCustomModels = missing
   }
 
-  private async modelPath(id: string): Promise<string> {
+  private async modelFiles(id: string): Promise<{ model: string, projector?: string }> {
     const custom = this.settings.customModels.find(model => model.id === id)
     if (custom) {
       if (await fileSize(custom.path) === undefined)
         throw new Error(`The model file is missing: ${custom.path}`)
-      return custom.path
+      return { model: custom.path }
     }
     const model = catalogModels.find(candidate => candidate.id === id)
     if (!model)
       throw new Error(`Unknown local model: ${id}`)
     if (!this.installedModels.has(id))
       throw new Error(`Download ${model.name} in the local models settings first.`)
-    return this.modelFile(model.files[0]!)
+    return {
+      model: this.modelFile(model.files[0]!),
+      ...(model.projector ? { projector: this.modelFile(model.projector) } : {}),
+    }
   }
 
   private async executable(backend: LocalLlmBackend): Promise<string> {

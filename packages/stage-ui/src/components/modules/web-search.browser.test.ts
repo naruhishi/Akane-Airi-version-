@@ -42,7 +42,8 @@ describe('web search settings', () => {
 
     await screen.getByRole('combobox').click()
     await expect.element(page.getByRole('option', { name: 'Tavily', exact: true })).toHaveFocus()
-    await userEvent.keyboard('{End}')
+    // DeepSeek is the second option. Google (Serper) and SearXNG come after it.
+    await userEvent.keyboard('{ArrowDown}')
     await expect.element(page.getByRole('option', { name: 'DeepSeek', exact: true })).toHaveFocus()
     await userEvent.keyboard('{Enter}')
     await expect.element(screen.getByPlaceholder('Enter your DeepSeek API key')).toHaveValue('')

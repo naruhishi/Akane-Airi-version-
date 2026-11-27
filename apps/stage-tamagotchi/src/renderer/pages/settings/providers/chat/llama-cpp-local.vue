@@ -7,7 +7,7 @@ import { ProviderSettingsContainer, ProviderSettingsLayout } from '@proj-airi/st
 import { LLAMA_CPP_LOCAL_PROVIDER_ID } from '@proj-airi/stage-ui/libs/providers/providers/llama-cpp-local'
 import { useConsciousnessStore } from '@proj-airi/stage-ui/stores/modules/consciousness'
 import { useProviderStore } from '@proj-airi/stage-ui/stores/providers/provider'
-import { Alert, Button, Progress, Select, SelectTab, Skeleton } from '@proj-airi/ui'
+import { Alert, Button, Checkbox, Progress, Select, SelectTab, Skeleton } from '@proj-airi/ui'
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -23,6 +23,7 @@ import {
   electronLocalLlmRemoveModel,
   electronLocalLlmSetBackend,
   electronLocalLlmSetContextSize,
+  electronLocalLlmSetReasoning,
   electronLocalLlmStateChanged,
   electronLocalLlmStop,
 } from '../../../../../shared/eventa/local-llm'
@@ -42,6 +43,7 @@ const removeModel = useElectronEventaInvoke(electronLocalLlmRemoveModel)
 const addCustomModel = useElectronEventaInvoke(electronLocalLlmAddCustomModel)
 const setBackend = useElectronEventaInvoke(electronLocalLlmSetBackend)
 const setContextSize = useElectronEventaInvoke(electronLocalLlmSetContextSize)
+const setReasoning = useElectronEventaInvoke(electronLocalLlmSetReasoning)
 const connect = useElectronEventaInvoke(electronLocalLlmConnect)
 const stop = useElectronEventaInvoke(electronLocalLlmStop)
 
@@ -51,7 +53,7 @@ const actionError = ref<string>()
 let stopListening: (() => void) | undefined
 
 const providerName = computed(() => t('settings.pages.providers.provider.llama-cpp-local.title'))
-const contextOptions = [4096, 8192, 16384, 32768].map(value => ({ label: value.toLocaleString(), value }))
+const contextOptions = [8192, 16384, 32768, 65536].map(value => ({ label: value.toLocaleString(), value }))
 const backendOptions = computed(() => (state.value?.backends ?? []).map(backend => ({
   label: t(`settings.pages.providers.provider.llama-cpp-local.engine.backend.${backend}`),
   value: backend,
@@ -81,8 +83,13 @@ const backend = computed<LocalLlmBackend>({
 })
 
 const contextSize = computed<number>({
-  get: () => state.value?.contextSize ?? 8192,
+  get: () => state.value?.contextSize ?? 16384,
   set: value => void run(() => setContextSize(value)),
+})
+
+const reasoning = computed<boolean>({
+  get: () => state.value?.reasoning ?? false,
+  set: value => void run(() => setReasoning(value)),
 })
 
 function downloadOf(key: string): LocalLlmDownload | undefined {
@@ -235,6 +242,18 @@ onUnmounted(() => stopListening?.())
           <Select v-model="contextSize" :options="contextOptions" :class="['max-w-48']" />
         </section>
 
+        <section :class="['flex items-start justify-between gap-4']">
+          <div>
+            <h2 :class="['text-lg font-medium']">
+              {{ t('settings.pages.providers.provider.llama-cpp-local.reasoning.label') }}
+            </h2>
+            <p :class="['text-sm text-neutral-500 dark:text-neutral-400']">
+              {{ t('settings.pages.providers.provider.llama-cpp-local.reasoning.description') }}
+            </p>
+          </div>
+          <Checkbox v-model="reasoning" />
+        </section>
+
         <section :class="['flex flex-col gap-3']">
           <div>
             <h2 :class="['text-lg font-medium']">
@@ -251,8 +270,14 @@ onUnmounted(() => stopListening?.())
           >
             <div :class="['flex items-start justify-between gap-3']">
               <div :class="['min-w-0']">
-                <div :class="['font-medium']">
+                <div :class="['flex items-center gap-2 font-medium']">
                   {{ model.name }}
+                  <span
+                    v-if="model.vision"
+                    :class="['rounded-md bg-primary-100 px-1.5 py-0.5 text-xs text-primary-700 dark:bg-primary-900/40 dark:text-primary-300']"
+                  >
+                    {{ t('settings.pages.providers.provider.llama-cpp-local.catalog.vision') }}
+                  </span>
                 </div>
                 <div :class="['text-xs text-neutral-500 dark:text-neutral-400']">
                   {{ formatGigabytes(model.sizeBytes) }} · {{ model.license }} ·

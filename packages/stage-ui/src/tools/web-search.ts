@@ -16,8 +16,27 @@ const TAVILY_SEARCH_URL = 'https://api.tavily.com/search'
 /** Search requests use fixed endpoints, independent of model input and chat provider settings. */
 const DEEPSEEK_SEARCH_URL = 'https://api.deepseek.com/v1/tools/search'
 
+/** Google results through Serper. The endpoint is fixed, so the model cannot pick another host. */
+const SERPER_SEARCH_URL = 'https://google.serper.dev/search'
+
 /** The search service selected independently of the chat model. */
-export type WebSearchProvider = 'tavily' | 'deepseek'
+export type WebSearchProvider = 'tavily' | 'deepseek' | 'serper' | 'searxng'
+
+/**
+ * The fetch of the search services that a browser cannot reach directly.
+ *
+ * A self-hosted SearXNG sends no CORS headers, so the desktop app routes these requests through its main process.
+ */
+let searchFetch: typeof fetch | undefined
+
+/** The desktop app calls this once at startup. Other hosts keep the global fetch. */
+export function setWebSearchFetch(next: typeof fetch): void {
+  searchFetch = next
+}
+
+function hostFetch(): typeof fetch {
+  return searchFetch ?? globalThis.fetch
+}
 
 /** The name of the search tool. The chat shows the results of calls with this name as links. */
 export const WEB_SEARCH_TOOL_NAME = 'web_search'
@@ -243,6 +262,113 @@ async function searchDeepSeek(apiKey: string, input: DeepSeekInput, signal: Abor
   }))
 }
 
+const TIME_RANGE_TBS = { day: 'qdr:d', week: 'qdr:w', month: 'qdr:m', year: 'qdr:y' } as const
+
+/**
+ * Adds the domain filters to the query text, for engines that read `site:` operators.
+ *
+ * @example
+ * withSiteOperators({ query: 'airi', include_domains: ['github.com'], exclude_domains: ['example.com'] })
+ * // => 'airi (site:github.com) -site:example.com'
+ */
+export function withSiteOperators(input: Pick<WebSearchInput, 'query' | 'include_domains' | 'exclude_domains'>): string {
+  const include = input.include_domains?.length ? ` (${input.include_domains.map(domain => `site:${domain}`).join(' OR ')})` : ''
+  const exclude = input.exclude_domains?.map(domain => ` -site:${domain}`).join('') ?? ''
+  return `${input.query}${include}${exclude}`
+}
+
+const serperResponse = v.object({
+  organic: v.optional(v.array(v.object({
+    title: v.optional(v.string()),
+    link: v.string(),
+    snippet: v.optional(v.string()),
+    date: v.optional(v.string()),
+  })), []),
+})
+
+async function searchSerper(apiKey: string, input: WebSearchInput, maxResults: number, signal: AbortSignal): Promise<SearchResult[]> {
+  const response = await hostFetch()(SERPER_SEARCH_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': apiKey },
+    body: JSON.stringify({
+      q: withSiteOperators(input),
+      num: maxResults,
+      ...(input.time_range ? { tbs: TIME_RANGE_TBS[input.time_range] } : {}),
+    }),
+    signal,
+  })
+  if (!response.ok) {
+    const detail = (await response.text().catch(() => '')).slice(0, 200)
+    throw new Error(`web search failed: serper ${response.status}${detail ? `: ${detail}` : ''}`)
+  }
+
+  const parsed = v.safeParse(serperResponse, await response.json().catch(() => undefined))
+  if (!parsed.success)
+    throw new Error('web search failed: serper returned an invalid response')
+
+  return parsed.output.organic.slice(0, maxResults).map(result => ({
+    title: result.title ?? '',
+    url: result.link,
+    snippet: (result.snippet ?? '').slice(0, DEFAULT_RESULT_CHARS),
+    ...(result.date ? { ageHint: result.date } : {}),
+  }))
+}
+
+const searxngResponse = v.object({
+  results: v.optional(v.array(v.object({
+    title: v.optional(v.string()),
+    url: v.string(),
+    content: v.optional(v.nullable(v.string())),
+    publishedDate: v.optional(v.nullable(v.string())),
+  })), []),
+})
+
+/**
+ * Turns a SearXNG address into the base URL of the instance.
+ *
+ * Users paste the home page or the Open WebUI form with `/search?q=<query>`. Both work.
+ *
+ * @example
+ * searxngBaseUrl('http://localhost:8080/search?q=<query>')
+ * // => 'http://localhost:8080/'
+ */
+export function searxngBaseUrl(address: string): string {
+  const url = new URL(address.trim())
+  if (url.protocol !== 'http:' && url.protocol !== 'https:')
+    throw new Error('web search failed: the SearXNG address must start with http:// or https://')
+  url.search = ''
+  url.hash = ''
+  url.pathname = url.pathname.replace(/\/search\/?$/, '/').replace(/\/?$/, '/')
+  return url.href
+}
+
+async function searchSearxng(address: string, googleOnly: boolean, input: WebSearchInput, maxResults: number, signal: AbortSignal): Promise<SearchResult[]> {
+  const url = new URL('search', searxngBaseUrl(address))
+  url.searchParams.set('q', withSiteOperators(input))
+  url.searchParams.set('format', 'json')
+  if (input.time_range)
+    url.searchParams.set('time_range', input.time_range)
+  if (googleOnly)
+    url.searchParams.set('engines', 'google')
+
+  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
+  if (response.status === 403)
+    throw new Error('web search failed: searxng 403. Add `json` to `search.formats` in the settings.yml of SearXNG.')
+  if (!response.ok)
+    throw new Error(`web search failed: searxng ${response.status}`)
+
+  const parsed = v.safeParse(searxngResponse, await response.json().catch(() => undefined))
+  if (!parsed.success)
+    throw new Error('web search failed: searxng returned an invalid response')
+
+  return parsed.output.results.slice(0, maxResults).map(result => ({
+    title: result.title ?? '',
+    url: result.url,
+    snippet: (result.content ?? '').slice(0, DEFAULT_RESULT_CHARS),
+    ...(result.publishedDate ? { ageHint: result.publishedDate } : {}),
+  }))
+}
+
 /**
  * Renders results as a numbered list the model can read and cite. Each snippet
  * is wrapped as untrusted content; the leading `[N] url` citations survive even
@@ -299,15 +425,23 @@ export function parseWebSearchResults(text: string): { query: string, links: Web
 /**
  * Builds the `web_search` tool for the selected search service.
  *
- * Mount this only when the selected service has an API key.
+ * Mount this only when the selected service has its API key, or its address for SearXNG.
  * Results contain untrusted web content. Pair this tool with {@link WEB_SEARCH_TOOLSET_PROMPT} in the system prompt.
  *
  * @param options - Service credentials and request timeout.
  * @param options.provider - Search service, independent of the chat provider.
  * @param options.apiKey - The selected service's API key.
+ * @param options.searxngUrl - The address of the SearXNG instance. Only `searxng` reads it.
+ * @param options.searxngGoogleOnly - Asks SearXNG for Google results only.
  * @param options.timeoutMs - Request timeout in milliseconds. Defaults to 15000.
  */
-export async function createWebSearchTools(options: { provider: WebSearchProvider, apiKey: string, timeoutMs?: number }): Promise<Tool[]> {
+export async function createWebSearchTools(options: {
+  provider: WebSearchProvider
+  apiKey: string
+  searxngUrl?: string
+  searxngGoogleOnly?: boolean
+  timeoutMs?: number
+}): Promise<Tool[]> {
   const { provider, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS } = options
 
   // NOTICE:
@@ -344,8 +478,12 @@ export async function createWebSearchTools(options: { provider: WebSearchProvide
         }
 
         const input = rawInput as WebSearchInput
-        // rawTool does not validate Tavily input, so enforce the result-count bounds here.
+        // rawTool does not validate this input, so enforce the result-count bounds here.
         const maxResults = Math.min(Math.max(MIN_MAX_RESULTS, Math.trunc(input.max_results ?? DEFAULT_MAX_RESULTS)), MAX_MAX_RESULTS)
+        if (provider === 'serper')
+          return formatResults(input.query, await searchSerper(apiKey, input, maxResults, signal))
+        if (provider === 'searxng')
+          return formatResults(input.query, await searchSearxng(options.searxngUrl ?? '', options.searxngGoogleOnly ?? false, input, maxResults, signal))
         const results = await searchTavily(apiKey, input, maxResults, signal)
         return formatResults(input.query, results)
       },

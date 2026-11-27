@@ -17,6 +17,34 @@ export interface LlamaServerLaunch {
   /** The model name that the API reports. */
   alias: string
   contextSize: number
+  /** The multimodal projector of a model that reads images. */
+  projector?: string
+  /** False starts the server with `--reasoning off`, so models skip their thinking phase. */
+  reasoning: boolean
+}
+
+/** Builds the llama-server arguments. The server listens only on 127.0.0.1. */
+export function llamaServerArguments(launch: LlamaServerLaunch, port: number, apiKey: string): string[] {
+  return [
+    '--model',
+    launch.model,
+    ...(launch.projector ? ['--mmproj', launch.projector] : []),
+    '--host',
+    '127.0.0.1',
+    '--port',
+    String(port),
+    '--api-key',
+    apiKey,
+    '--ctx-size',
+    String(launch.contextSize),
+    '--alias',
+    launch.alias,
+    // Tool calls need the chat template of the model. Recent builds turn it on by default, and this keeps it on.
+    '--jinja',
+    '--reasoning',
+    launch.reasoning ? 'auto' : 'off',
+    '--no-webui',
+  ]
 }
 
 export interface LlamaServerOptions {
@@ -62,21 +90,7 @@ export class LlamaServer {
 
     const port = await findFreePort()
     const apiKey = randomBytes(24).toString('base64url')
-    const child = spawn(launch.executable, [
-      '--model',
-      launch.model,
-      '--host',
-      '127.0.0.1',
-      '--port',
-      String(port),
-      '--api-key',
-      apiKey,
-      '--ctx-size',
-      String(launch.contextSize),
-      '--alias',
-      launch.alias,
-      '--no-webui',
-    ], {
+    const child = spawn(launch.executable, llamaServerArguments(launch, port, apiKey), {
       // The Windows builds load their DLLs from the directory of the executable.
       cwd: dirname(launch.executable),
       stdio: ['ignore', 'pipe', 'pipe'],

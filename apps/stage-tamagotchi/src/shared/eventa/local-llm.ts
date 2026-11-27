@@ -12,6 +12,7 @@ export const electronLocalLlmRemoveModel = defineInvokeEventa<void, string>('eve
 export const electronLocalLlmAddCustomModel = defineInvokeEventa<LocalLlmCustomModelView | undefined>('eventa:invoke:electron:local-llm:add-custom-model')
 export const electronLocalLlmSetBackend = defineInvokeEventa<void, LocalLlmBackend>('eventa:invoke:electron:local-llm:set-backend')
 export const electronLocalLlmSetContextSize = defineInvokeEventa<void, number>('eventa:invoke:electron:local-llm:set-context-size')
+export const electronLocalLlmSetReasoning = defineInvokeEventa<void, boolean>('eventa:invoke:electron:local-llm:set-reasoning')
 /** Starts llama-server with the model, or switches to it, and resolves its endpoint. */
 export const electronLocalLlmConnect = defineInvokeEventa<LocalLlmEndpoint, string>('eventa:invoke:electron:local-llm:connect')
 export const electronLocalLlmStop = defineInvokeEventa<void>('eventa:invoke:electron:local-llm:stop')

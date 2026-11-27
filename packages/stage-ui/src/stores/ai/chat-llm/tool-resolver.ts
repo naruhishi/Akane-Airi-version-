@@ -144,7 +144,12 @@ async function resolveWebSearchTools(webSearchTools?: ToolSource): Promise<Tool[
     return []
 
   // Match the trimmed key used by the configuration gate.
-  return createWebSearchTools({ provider: webSearchStore.provider, apiKey: webSearchStore.activeApiKey.trim() })
+  return createWebSearchTools({
+    provider: webSearchStore.provider,
+    apiKey: webSearchStore.activeApiKey.trim(),
+    searxngUrl: webSearchStore.searxngUrl.trim(),
+    searxngGoogleOnly: webSearchStore.searxngGoogleOnly,
+  })
 }
 
 /**

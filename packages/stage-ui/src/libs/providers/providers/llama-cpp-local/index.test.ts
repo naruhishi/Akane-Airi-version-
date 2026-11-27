@@ -30,10 +30,16 @@ describe('providerLlamaCppLocal', () => {
   })
 
   it('lists the models of the host', async () => {
-    setLocalLlmHost({ listModels: async () => [{ id: 'qwen3-4b', name: 'Qwen3 4B' }], connect: vi.fn() })
+    setLocalLlmHost({
+      listModels: async () => [{ id: 'qwen3-4b', name: 'Qwen3 4B' }, { id: 'qwen3-vl-4b', name: 'Qwen3 VL 4B', vision: true }],
+      connect: vi.fn(),
+    })
 
     const models = await providerLlamaCppLocal.extraMethods!.listModels!({}, await providerLlamaCppLocal.createProvider({}))
 
-    expect(models).toEqual([{ id: 'qwen3-4b', name: 'Qwen3 4B', description: undefined, provider: 'llama-cpp-local' }])
+    expect(models).toEqual([
+      { id: 'qwen3-4b', name: 'Qwen3 4B', description: undefined, provider: 'llama-cpp-local', inputModalities: ['text'] },
+      { id: 'qwen3-vl-4b', name: 'Qwen3 VL 4B', description: undefined, provider: 'llama-cpp-local', inputModalities: ['text', 'image'] },
+    ])
   })
 })

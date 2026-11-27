@@ -22,6 +22,7 @@ import {
   electronLocalLlmRemoveModel,
   electronLocalLlmSetBackend,
   electronLocalLlmSetContextSize,
+  electronLocalLlmSetReasoning,
   electronLocalLlmStateChanged,
   electronLocalLlmStop,
 } from '../../../../shared/eventa/local-llm'
@@ -95,6 +96,7 @@ export function setupLocalLlm(context: ReturnType<typeof createContext>['context
   defineInvokeHandler(context, electronLocalLlmRemoveModel, async id => (await manager).removeModel(id))
   defineInvokeHandler(context, electronLocalLlmSetBackend, async backend => (await manager).setBackend(backend))
   defineInvokeHandler(context, electronLocalLlmSetContextSize, async size => (await manager).setContextSize(size))
+  defineInvokeHandler(context, electronLocalLlmSetReasoning, async enabled => (await manager).setReasoning(enabled))
   defineInvokeHandler(context, electronLocalLlmConnect, async modelId => (await manager).connect(modelId))
   defineInvokeHandler(context, electronLocalLlmStop, async () => (await manager).stop())
   defineInvokeHandler(context, electronLocalLlmAddCustomModel, async (_, options) => {

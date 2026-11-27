@@ -1732,6 +1732,15 @@ pages:
       api-key: Tavily API Key
       api-key-description: Web search is powered by Tavily. Get a free API key at tavily.com.
       api-key-placeholder: Enter your Tavily API key
+      serper:
+        api-key: Serper API key
+        api-key-description: Serper returns Google results. Sign up at serper.dev for 2,500 free searches with no card.
+        api-key-placeholder: Enter your Serper API key
+      searxng:
+        url: SearXNG address
+        url-description: The address of your own SearXNG instance. Add json to search.formats in its settings.yml. The desktop app sends these requests from its main process.
+        google-only: Google results only
+        google-only-description: Ask SearXNG for results of its Google engine only.
       configured: Web search is ready to use!
     mcp-server:
       title: MCP servers
@@ -2449,10 +2458,14 @@ pages:
         context:
           label: Context size
           description: A larger context keeps more of the chat and uses more memory. The model loads again after a change.
+        reasoning:
+          label: Thinking
+          description: The model thinks before it answers. Answers and tool calls get better, but they start later. The model loads again after a change.
         catalog:
           title: Download models
           description: The app checks the SHA-256 of each file after the download.
           memory: 'Suggested: {ram} GB RAM or {vram} GB VRAM'
+          vision: Reads images
         custom:
           title: Your GGUF files
           description: The app reads these files where they are. Remove only takes a file off this list.
@@ -2468,6 +2481,7 @@ pages:
           retry: Try again
         models:
           qwen3-4b: Fast general model with good Spanish. It fits on a 6 GB GPU.
+          qwen3-vl-4b: General model that also reads images, for example screenshots for computer use. Good Spanish and tool calls. It fits on a 6 GB GPU.
           pantheon-proto-rp-1-8-30b-a3b: Roleplay model on Qwen3 30B A3B. Only 3B parameters are active, so it runs split between GPU and RAM. Trained in English.
           pantheon-rp-1-5-12b-nemo: Roleplay model on Mistral Nemo 12B. Trained in English.
           qwen2-5-1-5b: Very small model for old computers.

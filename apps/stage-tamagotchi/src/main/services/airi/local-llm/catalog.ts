@@ -27,6 +27,8 @@ export interface CatalogModel {
   vramGiB: number
   /** A split GGUF lists its parts in order. llama-server loads the first part and finds the others. */
   files: PinnedAsset[]
+  /** The multimodal projector. A model with a projector reads images. */
+  projector?: PinnedAsset
 }
 
 /** The llama.cpp release of every engine below. Change it together with all engine pins. */
@@ -75,6 +77,16 @@ function qwen25(version: keyof typeof QWEN25_REVISIONS, part: string, size: numb
 
 /** Downloadable models. The memory values are conservative and include room for the engine and the context. */
 export const catalogModels: CatalogModel[] = [
+  {
+    id: 'qwen3-vl-4b',
+    name: 'Qwen3 VL 4B',
+    description: 'General model that also reads images, for example screenshots for computer use. Good Spanish and tool calls. It fits on a 6 GB GPU.',
+    license: 'Apache 2.0',
+    ramGiB: 12,
+    vramGiB: 6,
+    files: [huggingFace('Qwen/Qwen3-VL-4B-Instruct-GGUF', '1cd86afb9a95c410a6038ab3b40d8b578c892266', 'Qwen3VL-4B-Instruct-Q4_K_M.gguf', 2497281664, '66358cb18bb6b3b1b6675aa412c7a88ef01d228f481184d13668e5201c730a0a')],
+    projector: huggingFace('Qwen/Qwen3-VL-4B-Instruct-GGUF', '1cd86afb9a95c410a6038ab3b40d8b578c892266', 'mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf', 453974304, '30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d'),
+  },
   {
     id: 'qwen3-4b',
     name: 'Qwen3 4B',

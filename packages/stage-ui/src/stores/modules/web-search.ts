@@ -24,17 +24,21 @@ export const useWebSearchStore = defineStore('web-search', () => {
   const apiKey = useLocalStorageManualReset<string>('settings/web-search/api-key', '')
   const provider = useLocalStorageManualReset<WebSearchProvider>('settings/web-search/provider', 'tavily')
   const deepSeekApiKey = useLocalStorageManualReset<string>('settings/web-search/deepseek-api-key', '')
+  const serperApiKey = useLocalStorageManualReset<string>('settings/web-search/serper-api-key', '')
+  const searxngUrl = useLocalStorageManualReset<string>('settings/web-search/searxng-url', '')
+  const searxngGoogleOnly = useLocalStorageManualReset<boolean>('settings/web-search/searxng-google-only', false)
 
+  /** The key of the selected service. SearXNG has no key, so it uses the Tavily slot and ignores it. */
+  const keys = { tavily: apiKey, deepseek: deepSeekApiKey, serper: serperApiKey, searxng: apiKey }
   const activeApiKey = computed({
-    get: () => provider.value === 'deepseek' ? deepSeekApiKey.value : apiKey.value,
+    get: () => keys[provider.value].value,
     set: (value: string) => {
-      if (provider.value === 'deepseek')
-        deepSeekApiKey.value = value
-      else
-        apiKey.value = value
+      keys[provider.value].value = value
     },
   })
-  const configured = computed(() => enabled.value && activeApiKey.value.trim().length > 0)
+  const configured = computed(() => enabled.value && (provider.value === 'searxng'
+    ? searxngUrl.value.trim().length > 0
+    : activeApiKey.value.trim().length > 0))
 
   // Keep the safety/when-to-search guidance mounted iff the tool is mounted.
   // Clauses must key off the same `configured` gate the tool does, never a raw
@@ -51,6 +55,9 @@ export const useWebSearchStore = defineStore('web-search', () => {
     apiKey.reset()
     provider.reset()
     deepSeekApiKey.reset()
+    serperApiKey.reset()
+    searxngUrl.reset()
+    searxngGoogleOnly.reset()
   }
 
   return {
@@ -58,6 +65,9 @@ export const useWebSearchStore = defineStore('web-search', () => {
     apiKey,
     provider,
     deepSeekApiKey,
+    serperApiKey,
+    searxngUrl,
+    searxngGoogleOnly,
     activeApiKey,
     configured,
     resetState,

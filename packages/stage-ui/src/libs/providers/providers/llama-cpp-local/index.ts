@@ -12,8 +12,8 @@ export const LLAMA_CPP_LOCAL_PROVIDER_ID = 'llama-cpp-local'
  * Other apps do not set a host, so they do not offer the provider.
  */
 export interface LocalLlmHost {
-  /** The models that the runtime can load now. */
-  listModels: () => Promise<Array<{ id: string, name: string, description?: string }>>
+  /** The models that the runtime can load now. `vision` marks a model that reads images. */
+  listModels: () => Promise<Array<{ id: string, name: string, description?: string, vision?: boolean }>>
   /** Starts llama-server with the model, or switches to it, and resolves its OpenAI-compatible endpoint. */
   connect: (modelId: string) => Promise<{ baseUrl: string, apiKey: string }>
 }
@@ -81,6 +81,8 @@ export const providerLlamaCppLocal = defineProvider<LlamaCppLocalConfig, typeof 
       name: model.name,
       description: model.description,
       provider: LLAMA_CPP_LOCAL_PROVIDER_ID,
+      // The chat sends images straight to a model that declares image input. Other models get a text description from Vision.
+      inputModalities: model.vision ? ['text', 'image'] : ['text'],
     })),
   },
   validationRequiredWhen: () => false,

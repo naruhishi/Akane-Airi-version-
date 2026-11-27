@@ -1249,6 +1249,16 @@ pages:
       api-key: Clave API de Tavily
       api-key-description: La búsqueda web funciona con Tavily. Obtén una clave API gratuita en tavily.com.
       api-key-placeholder: Introduce tu clave API de Tavily
+      provider: Servicio de búsqueda
+      serper:
+        api-key: Clave API de Serper
+        api-key-description: Serper devuelve resultados de Google. Regístrate en serper.dev para tener 2.500 búsquedas gratis sin tarjeta.
+        api-key-placeholder: Introduce tu clave API de Serper
+      searxng:
+        url: Dirección de SearXNG
+        url-description: La dirección de tu propia instancia de SearXNG. Añade json a search.formats en su settings.yml. La app de escritorio envía estas peticiones desde su proceso principal.
+        google-only: Solo resultados de Google
+        google-only-description: Pide a SearXNG solo los resultados de su motor de Google.
       configured: '¡La búsqueda web está lista para usar!'
     mcp-server:
       title: Servidores MCP
@@ -1810,10 +1820,14 @@ pages:
         context:
           label: Tamaño de contexto
           description: Un contexto más grande recuerda más de la conversación y usa más memoria. El modelo se vuelve a cargar al cambiarlo.
+        reasoning:
+          label: Pensamiento
+          description: El modelo piensa antes de responder. Responde y usa herramientas mejor, pero tarda más en empezar. El modelo se vuelve a cargar al cambiarlo.
         catalog:
           title: Descargar modelos
           description: La app comprueba el SHA-256 de cada archivo después de descargarlo.
           memory: 'Recomendado: {ram} GB de RAM o {vram} GB de VRAM'
+          vision: Ve imágenes
         custom:
           title: Tus archivos GGUF
           description: La app lee estos archivos donde están. Quitar solo los saca de esta lista.
@@ -1829,6 +1843,7 @@ pages:
           retry: Reintentar
         models:
           qwen3-4b: Modelo general rápido y con buen español. Cabe en una GPU de 6 GB.
+          qwen3-vl-4b: Modelo general que también ve imágenes, por ejemplo capturas de pantalla para controlar el equipo. Buen español y uso de herramientas. Cabe en una GPU de 6 GB.
           pantheon-proto-rp-1-8-30b-a3b: Modelo de rol basado en Qwen3 30B A3B. Solo usa 3B parámetros a la vez, así que funciona repartido entre GPU y RAM. Entrenado en inglés.
           pantheon-rp-1-5-12b-nemo: Modelo de rol basado en Mistral Nemo 12B. Entrenado en inglés.
           qwen2-5-1-5b: Modelo muy pequeño para equipos antiguos.

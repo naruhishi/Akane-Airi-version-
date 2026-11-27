@@ -26,6 +26,8 @@ export interface LocalLlmCatalogModelView {
   ramGiB: number
   /** Suggested GPU memory in GiB to keep the whole model on the GPU. */
   vramGiB: number
+  /** True when the model reads images with its projector file. */
+  vision: boolean
   installed: boolean
 }
 
@@ -49,6 +51,8 @@ export interface LocalLlmState {
   backends: LocalLlmBackend[]
   backend: LocalLlmBackend
   contextSize: number
+  /** False runs the models without a thinking phase, so answers start sooner. */
+  reasoning: boolean
   engines: LocalLlmEngineView[]
   catalog: LocalLlmCatalogModelView[]
   custom: LocalLlmCustomModelView[]
@@ -61,6 +65,8 @@ export interface LocalLlmModelOption {
   id: string
   name: string
   description?: string
+  /** True when the model reads images. */
+  vision?: boolean
 }
 
 /** The OpenAI-compatible endpoint of the running llama-server. */
