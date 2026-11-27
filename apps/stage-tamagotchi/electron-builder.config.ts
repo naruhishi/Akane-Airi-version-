@@ -43,8 +43,8 @@ else {
 
 export default {
   // `build.appId` in `package.json` sets the app ID, and it overrides this file. The ergosphere-it CLI reads its product
-  // ID only from there, and the release store channels belong to `ai.moeru.airi`.
-  productName: 'AIRI',
+  // ID only from there. This fork uses its own ID and name, so it keeps its data apart from an AIRI install.
+  productName: 'Akane',
   directories: {
     output: 'dist',
     buildResources: 'build',
@@ -125,14 +125,14 @@ export default {
     // CI names each build in `ERGOSPHERE_IT_VERSION`, for example `0.13.1-nightly.45.1bf946f`. The installer and its
     // electron-updater feed must have the version of the installer manifest, so the app takes the installer.
     ...(env.ERGOSPHERE_IT_VERSION ? { version: env.ERGOSPHERE_IT_VERSION } : {}),
-    name: 'ai.moeru.airi',
+    name: 'akane-desktop',
     main: 'out/launcher/index.mjs',
     homepage: 'https://airi.moeru.ai/docs/',
     repository: 'https://github.com/moeru-ai/airi',
     license: 'MIT',
   },
   win: {
-    executableName: 'airi',
+    executableName: 'akane',
     // NOTICE: Keep `channel: 'latest-${arch}'` for architecture-aware updater metadata.
     // electron-builder expands `${arch}` at publish-time (for example: `latest-x64`, `latest-arm64`),
     // and electron-updater later consumes that expanded channel to resolve platform-specific *.yml files.
@@ -242,7 +242,7 @@ export default {
     hardenedRuntime: true,
     // notarize: false,
     notarize: true,
-    executableName: 'airi',
+    executableName: 'akane',
     icon: useIconFormattedMacAppIcon ? 'icon.icon' : 'icon.icns',
   },
   dmg: {
@@ -266,7 +266,7 @@ export default {
     category: 'Utility',
     synopsis: 'AI VTuber/Waifu chatbot app inspired by Neuro-sama.',
     description: 'AIRI is an AI VTuber/Waifu chatbot supporting Live2D/VRM avatars, featuring human-like interactions and modular stage-based rendering.',
-    executableName: 'airi',
+    executableName: 'akane',
     artifactName: '${productName}-${version}-linux-${arch}.${ext}',
     icon: 'build/icons/icon.png',
   },

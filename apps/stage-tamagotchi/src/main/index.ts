@@ -190,7 +190,8 @@ if (isLinux) {
 // Dev runs use the Electron default icon, so replace it with a marked dev icon.
 if (is.dev)
   app.dock?.setIcon(devIcon)
-electronApp.setAppUserModelId('ai.moeru.airi')
+// Keep this value equal to `build.appId` in package.json, so Windows groups the windows and notifications.
+electronApp.setAppUserModelId('local.akane.desktop')
 
 // Track the real user-facing AIRI window because the process also owns hidden utility windows.
 // The second-instance handler should restore the main UI instead of accidentally surfacing internals.

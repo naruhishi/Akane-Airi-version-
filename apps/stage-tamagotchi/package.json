@@ -237,7 +237,7 @@
     "zod": "catalog:"
   },
   "build": {
-    "appId": "ai.moeru.airi",
+    "appId": "local.akane.desktop",
     "extends": "electron-builder.config.ts"
   }
 }
