@@ -45,7 +45,10 @@ Open **Settings → Providers → Local models** to manage it.
 - The engine is a pinned llama.cpp release. Windows offers CUDA, Vulkan, and CPU builds. Linux offers Vulkan and CPU. macOS on Apple silicon offers Metal.
   On Windows, the default is CUDA when Chromium reports an NVIDIA GPU.
 - The catalog lists pinned GGUF files. Each download goes to a `.part` file and moves into place only when its size and SHA-256 match.
-- A catalog model with a projector file reads images. Qwen3 VL 4B is one. The provider declares image input for it, so the chat sends images and screenshots to it.
+- A catalog model with a projector file reads images. Qwen3 VL 4B and Gemma 3 4B are two. The provider declares image input for them, so the chat sends images and screenshots to them.
+- A catalog model can ship a chat template in `local-llm/chat-templates/`. Main writes it to `<userData>/local-llm/templates` and starts llama-server with `--chat-template-file`.
+  The template in the Gemma 3 GGUF does not describe tools, so llama-server drops them. `gemma-3-tools.jinja` adds tools with `<tool_call>` JSON blocks.
+  Gemma 3 has no training for this format. It calls tools less reliably than Qwen3 VL, and it can call a tool for a question that needs none.
 - A custom GGUF file stays where it is. Removing it only takes it off the list.
 - The default context is 16384 tokens, because the system prompt and the tool schemas of AIRI do not fit in 8192 with a chat history.
 - **Thinking** is off by default. Then llama-server starts with `--reasoning off`, and answers start sooner. `--jinja` keeps tool calls on.

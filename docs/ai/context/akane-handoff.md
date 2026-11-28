@@ -57,6 +57,18 @@ The request has four parts. Speech recognition in Spanish already works well for
 
 ### 1. Gemma 3 4B as the main model
 
+Status: done. The catalog has `gemma-3-4b` (Q4_K_M and the F16 projector) at revision `d0976223`.
+
+- At `b12644`, the GGUF template of Gemma 3 has no tools. `/props` reports `supports_tools: false`, and llama-server drops the tools without an error.
+- The app now starts Gemma 3 with `chat-templates/gemma-3-tools.jinja`. The llama-server autoparser reads its `<tool_call>` blocks as OpenAI tool calls.
+- Tests with the real model on the CPU build of `b12644`, with thinking on and off:
+  - Text in Spanish, image input, and image input with tools present: correct.
+  - A web search call, its tool result, and the answer: correct. Streaming gives `tool_calls` deltas.
+  - "Abre el Bloc de notas y escribe ...": two parallel calls, `open_app` and `type_text`, then a short answer.
+  - "¿Cuánto es 7 por 8?": the model called `web_search`. A 4B model without tool training overuses tools.
+- The original template refuses a second system message and tool messages. The new template accepts both.
+- Not tested: the full AIRI tool list and system prompt in the app, and the CUDA build.
+
 - Add `ggml-org/gemma-3-4b-it-GGUF` to `catalogModels` in `local-llm/catalog.ts`, with its projector, so that it reads images.
 - Pin the revision, the file names, the sizes, and the SHA-256 values from the Hugging Face API. Do not copy them from memory.
 - Gemma 3 has no tool-call tokens. Find out how `llama-server --jinja` at tag `b12644` handles tools for its template. Read `common/chat.cpp` of that tag.

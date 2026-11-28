@@ -7,7 +7,7 @@ import type {
   LocalLlmServerState,
   LocalLlmState,
 } from '../../../../shared/local-llm'
-import type { CatalogModel, EngineBuild } from './catalog'
+import type { CatalogModel, ChatTemplate, EngineBuild } from './catalog'
 
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
@@ -408,7 +408,7 @@ export class LocalLlmManager {
     this.missingCustomModels = missing
   }
 
-  private async modelFiles(id: string): Promise<{ model: string, projector?: string }> {
+  private async modelFiles(id: string): Promise<{ model: string, projector?: string, chatTemplate?: string }> {
     const custom = this.settings.customModels.find(model => model.id === id)
     if (custom) {
       if (await fileSize(custom.path) === undefined)
@@ -423,7 +423,17 @@ export class LocalLlmManager {
     return {
       model: this.modelFile(model.files[0]!),
       ...(model.projector ? { projector: this.modelFile(model.projector) } : {}),
+      ...(model.chatTemplate ? { chatTemplate: await this.writeChatTemplate(model.chatTemplate) } : {}),
     }
+  }
+
+  /** Writes the template that ships with the app, so llama-server can read it from a file. */
+  private async writeChatTemplate(template: ChatTemplate): Promise<string> {
+    const directory = join(this.options.directory, 'templates')
+    await mkdir(directory, { recursive: true })
+    const path = join(directory, template.name)
+    await writeFile(path, template.source)
+    return path
   }
 
   private async executable(backend: LocalLlmBackend): Promise<string> {

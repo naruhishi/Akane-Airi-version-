@@ -39,6 +39,15 @@ describe('llamaServerArguments', () => {
     expect(args.slice(args.indexOf('--reasoning'), args.indexOf('--reasoning') + 2)).toEqual(['--reasoning', 'off'])
   })
 
+  it('replaces the chat template of the GGUF only when the launch has one', () => {
+    const launch = { executable: 'llama-server', model: 'a.gguf', alias: 'a', contextSize: 4096, reasoning: false }
+
+    const args = llamaServerArguments({ ...launch, chatTemplate: 'tools.jinja' }, 8080, 'key')
+    expect(args.slice(args.indexOf('--chat-template-file'), args.indexOf('--chat-template-file') + 2)).toEqual(['--chat-template-file', 'tools.jinja'])
+    expect(args).toContain('--jinja')
+    expect(llamaServerArguments(launch, 8080, 'key')).not.toContain('--chat-template-file')
+  })
+
   it('lets the chat template decide when thinking is on', () => {
     const args = llamaServerArguments({ executable: 'llama-server', model: 'a.gguf', alias: 'a', contextSize: 4096, reasoning: true }, 8080, 'key')
 

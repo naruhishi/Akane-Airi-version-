@@ -2480,6 +2480,7 @@ pages:
           unload: Unload model
           retry: Try again
         models:
+          gemma-3-4b: Google model that also reads images, for example screenshots. Good Spanish. Its tools come from a chat template of this app, so it calls tools less reliably than Qwen3 VL. It fits on a 6 GB GPU.
           qwen3-4b: Fast general model with good Spanish. It fits on a 6 GB GPU.
           qwen3-vl-4b: General model that also reads images, for example screenshots for computer use. Good Spanish and tool calls. It fits on a 6 GB GPU.
           pantheon-proto-rp-1-8-30b-a3b: Roleplay model on Qwen3 30B A3B. Only 3B parameters are active, so it runs split between GPU and RAM. Trained in English.

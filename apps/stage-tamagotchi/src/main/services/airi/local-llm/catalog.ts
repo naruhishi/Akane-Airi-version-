@@ -1,5 +1,7 @@
 import type { LocalLlmBackend } from '../../../../shared/local-llm'
 
+import gemma3ToolsTemplate from './chat-templates/gemma-3-tools.jinja?raw'
+
 /** One file with a fixed URL, size, and SHA-256. A download that does not match is discarded. */
 export interface PinnedAsset {
   url: string
@@ -29,6 +31,14 @@ export interface CatalogModel {
   files: PinnedAsset[]
   /** The multimodal projector. A model with a projector reads images. */
   projector?: PinnedAsset
+  /** A Jinja chat template that replaces the template in the GGUF, for example to add tools. */
+  chatTemplate?: ChatTemplate
+}
+
+export interface ChatTemplate {
+  /** The file name in the templates directory. The manager writes the source there before each start. */
+  name: string
+  source: string
 }
 
 /** The llama.cpp release of every engine below. Change it together with all engine pins. */
@@ -64,6 +74,8 @@ function huggingFace(repository: string, revision: string, name: string, size: n
   return { url: `https://huggingface.co/${repository}/resolve/${revision}/${name}`, size, sha256 }
 }
 
+const GEMMA3_4B_REVISION = 'd0976223747697cb51e056d85c532013931fe52e'
+
 /** Pinned revisions of the Qwen2.5 Instruct GGUF repositories, by parameter count in billions. */
 const QWEN25_REVISIONS = {
   1.5: '91cad51170dc346986eccefdc2dd33a9da36ead9',
@@ -77,6 +89,17 @@ function qwen25(version: keyof typeof QWEN25_REVISIONS, part: string, size: numb
 
 /** Downloadable models. The memory values are conservative and include room for the engine and the context. */
 export const catalogModels: CatalogModel[] = [
+  {
+    id: 'gemma-3-4b',
+    name: 'Gemma 3 4B',
+    description: 'Google model that also reads images, for example screenshots. Good Spanish. Its tools come from a chat template of this app, so it calls tools less reliably than Qwen3 VL. It fits on a 6 GB GPU.',
+    license: 'Gemma Terms of Use',
+    ramGiB: 12,
+    vramGiB: 6,
+    files: [huggingFace('ggml-org/gemma-3-4b-it-GGUF', GEMMA3_4B_REVISION, 'gemma-3-4b-it-Q4_K_M.gguf', 2489757856, '882e8d2db44dc554fb0ea5077cb7e4bc49e7342a1f0da57901c0802ea21a0863')],
+    projector: huggingFace('ggml-org/gemma-3-4b-it-GGUF', GEMMA3_4B_REVISION, 'mmproj-model-f16.gguf', 851251104, '8c0fb064b019a6972856aaae2c7e4792858af3ca4561be2dbf649123ba6c40cb'),
+    chatTemplate: { name: 'gemma-3-tools.jinja', source: gemma3ToolsTemplate },
+  },
   {
     id: 'qwen3-vl-4b',
     name: 'Qwen3 VL 4B',

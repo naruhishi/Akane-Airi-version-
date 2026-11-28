@@ -19,6 +19,8 @@ export interface LlamaServerLaunch {
   contextSize: number
   /** The multimodal projector of a model that reads images. */
   projector?: string
+  /** A Jinja file that replaces the chat template in the GGUF. */
+  chatTemplate?: string
   /** False starts the server with `--reasoning off`, so models skip their thinking phase. */
   reasoning: boolean
 }
@@ -41,6 +43,7 @@ export function llamaServerArguments(launch: LlamaServerLaunch, port: number, ap
     launch.alias,
     // Tool calls need the chat template of the model. Recent builds turn it on by default, and this keeps it on.
     '--jinja',
+    ...(launch.chatTemplate ? ['--chat-template-file', launch.chatTemplate] : []),
     '--reasoning',
     launch.reasoning ? 'auto' : 'off',
     '--no-webui',
