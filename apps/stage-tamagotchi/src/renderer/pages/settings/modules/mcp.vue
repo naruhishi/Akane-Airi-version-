@@ -11,6 +11,7 @@ import type { ServerForm } from './mcp-config'
 
 import { errorMessageFrom } from '@moeru/std'
 import { useElectronEventaInvoke } from '@proj-airi/electron-vueuse'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { bundledTerminalServerName } from '@proj-airi/stage-shared/terminal-approval'
 import { useAnalytics } from '@proj-airi/stage-ui/composables'
 import { Alert, Button, Checkbox, GhostButton, SettingsCard, TransitionVertical } from '@proj-airi/ui'
@@ -31,7 +32,7 @@ import {
   electronMcpTestServer,
   electronMcpWriteConfigText,
 } from '../../../../shared/eventa'
-import { parseElectronMcpConfigText } from '../../../../shared/mcp-config'
+import { isBundledTerminalEnabled, parseElectronMcpConfigText } from '../../../../shared/mcp-config'
 import { useTamagotchiMcpToolsStore } from '../../../stores/tools/mcp'
 import {
   buildConfigFile,
@@ -438,7 +439,7 @@ useIntervalFn(() => {
     </SettingsCard>
 
     <SettingsCard>
-      <Checkbox data-testid="terminal-enabled-switch" :model-value="terminalEnabled ?? false" :label="tn('terminal.title')" @update:model-value="terminalEnabled = $event" />
+      <Checkbox data-testid="terminal-enabled-switch" :model-value="isBundledTerminalEnabled({ terminalEnabled }, isLocalOnlyBuild())" :label="tn('terminal.title')" @update:model-value="terminalEnabled = $event" />
       <p :class="['text-sm', 'text-neutral-500 dark:text-neutral-400']">
         {{ tn('terminal.description') }}
       </p>

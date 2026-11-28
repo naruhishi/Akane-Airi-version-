@@ -244,3 +244,13 @@ export function parseElectronMcpConfigText(text: string): ElectronMcpConfigFile 
 
   return parseElectronMcpConfig(parsed)
 }
+
+/**
+ * Whether the bundled Terminal, with its desktop observation and input tools, runs.
+ *
+ * A config without the switch runs it in a local-only build, because that build is for one owner who wants computer use.
+ * Each command and each desktop action still asks for approval in the chat window.
+ */
+export function isBundledTerminalEnabled(config: Pick<ElectronMcpConfigFile, 'terminalEnabled'>, localOnly: boolean): boolean {
+  return config.terminalEnabled ?? localOnly
+}

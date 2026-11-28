@@ -108,8 +108,11 @@ Cancellation invalidates waiting approvals for the same source, session, and tur
 A committed operation keeps its actual result.
 Cancellation does not report that the operation never ran.
 
-A new MCP config leaves the bundled Terminal off.
-`terminalEnabled: true` starts it with the packaged Electron executable.
+A new MCP config leaves the bundled Terminal off, except in a local-only build. A local-only build starts it when the config has no `terminalEnabled`.
+`terminalEnabled: true` starts it with the packaged Electron executable. `terminalEnabled: false` keeps it off in every build.
+The bundled Terminal also serves `computer_observe`, `computer_act`, and `computer_verify`.
+On Windows, `computer_observe` captures the display with AUV and returns the screenshot as image content.
+A chat model with image input reads it directly. llama-server at `b12644` accepts images in tool messages, and Gemma 4 E4B read them in a test.
 `APP_USER_DATA_PATH` selects the profile directory before the instance lock.
 
 ## Computer use

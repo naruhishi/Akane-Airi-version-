@@ -29,6 +29,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { CallToolResultSchema } from '@modelcontextprotocol/sdk/types.js'
 import { defineInvokeHandler } from '@moeru/eventa'
 import { errorMessageFrom } from '@moeru/std'
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { bundledTerminalServerName, computerUseApprovalExecuteMethod, computerUseApprovalRejectMethod, computerUseControlEnabledEnv, computerUseControlNonceEnv, terminalControlEnabledEnv, terminalControlNonceEnv, terminalOriginMetaKey } from '@proj-airi/stage-shared/terminal-approval'
 import { app, shell } from 'electron'
 
@@ -42,7 +43,7 @@ import {
   electronMcpTestServer,
   electronMcpWriteConfigText,
 } from '../../../../shared/eventa'
-import { isHttpServerConfig, parseElectronMcpConfigText } from '../../../../shared/mcp-config'
+import { isBundledTerminalEnabled, isHttpServerConfig, parseElectronMcpConfigText } from '../../../../shared/mcp-config'
 import { onAppBeforeQuit } from '../../../libs/bootkit/lifecycle'
 import { requireMainFrameSender } from '../../../libs/electron/window-context'
 import { validateAttribution } from '../computer-use/attribution'
@@ -379,7 +380,8 @@ export function createMcpManager(terminalApproval?: TerminalApprovalOptions): Mc
     const config = await readConfigFile(path)
     toolExposureOverrides = { ...config.toolExposure }
     const servers = { ...config.mcpServers }
-    if (config.terminalEnabled) {
+    const terminalEnabled = isBundledTerminalEnabled(config, isLocalOnlyBuild())
+    if (terminalEnabled) {
       if (bundledTerminalServerName in servers)
         throw new Error(`The server name "${bundledTerminalServerName}" is reserved for the bundled Terminal. Rename the external server or disable the bundled Terminal.`)
       servers[bundledTerminalServerName] = {
@@ -417,7 +419,7 @@ export function createMcpManager(terminalApproval?: TerminalApprovalOptions): Mc
       }
 
       try {
-        await startServer(name, server, config.terminalEnabled === true && name === bundledTerminalServerName)
+        await startServer(name, server, terminalEnabled && name === bundledTerminalServerName)
         result.started.push({ name })
       }
       catch (error) {

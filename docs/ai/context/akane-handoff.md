@@ -73,10 +73,14 @@ Status: done. The owner first asked for Gemma 3 4B, then chose Gemma 4 E4B after
 
 ### 2. See and use the PC
 
-- Computer use runs through `services/computer-use-mcp` with the AUV runner on Windows. Read `services/computer-use-mcp/AGENTS.md` and its README first.
-- The Desktop Host and its approval modes are in `apps/stage-tamagotchi/README.md`. Tool exposure is in `packages/stage-ui/README.md`.
-- Find out how a screenshot reaches a local vision model. A tool result of llama-server can carry text only, so check how the chat sends images.
-- A 4B model can fail at multi-step tool use. Test a short task, for example "open Notepad and type a line".
+Status: done, except a test on Windows.
+
+- The `computer_use` Electron tool (AUV CLI) denies all observation. See `docs/ai/adr/2026-11-09-native-observation-admission.md`. It was not changed.
+- The bundled Terminal MCP server serves `computer_observe`, `computer_act`, and `computer_verify`. Its observation captures the whole display, and each action asks for approval in the chat window.
+  The owner asked to reuse the **Use computer** switch and the approval picker of the chat window. These already gate the bundled Terminal tools.
+- The bundled Terminal was off by default. A local-only build now starts it when the MCP config has no `terminalEnabled` (`isBundledTerminalEnabled` in `shared/mcp-config.ts`).
+- llama-server at `b12644` with Gemma 4 E4B read a screenshot from a `tool` message with an `image_url` part.
+- Not tested: the bundled Terminal on Windows, and a short task such as "open Notepad and type a line" in the real app.
 
 ### 3. Speech output in Spanish
 
