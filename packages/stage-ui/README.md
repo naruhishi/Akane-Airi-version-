@@ -267,6 +267,10 @@ vision model reads each image when the tool runs, and a tool rerun reads it too.
 While the vision model reads tool images, provider prompts replace stored tool
 images with a short note. Stored history keeps the images.
 
+Assistant replies show Markdown images only from `ASSISTANT_IMAGE_ORIGINS` (Wikimedia Commons) and `data:` or `blob:` URLs.
+Other remote images become links. A web page can tell the model to show an image whose URL carries chat text, and the image would load that URL.
+In the desktop app, the `image_search` tool comes with web search. It finds free images on Wikimedia Commons, and the `base.prompt.image-search` guidance tells the model how to show them.
+
 Disable these options to send images directly to a chat model that supports them.
 Without a configured vision model, images also go directly to the chat model.
 Use this flow for chat attachments and tool images, not periodic screen capture.

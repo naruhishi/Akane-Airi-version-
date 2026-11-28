@@ -4,6 +4,7 @@ import type { ChatAssistantMessage } from '../../../../types/chat'
 import { Truncatable } from '@proj-airi/ui'
 import { computed } from 'vue'
 
+import { ASSISTANT_IMAGE_ORIGINS } from '../../../../tools/image-search'
 import { MarkdownRenderer } from '../../../markdown'
 
 const props = defineProps<{
@@ -24,6 +25,7 @@ const containerClasses = computed(() => [
     <Truncatable :line-clamp="1">
       <MarkdownRenderer
         :content="reasoningContent"
+        :image-origins="ASSISTANT_IMAGE_ORIGINS"
         :class="['break-words']"
         text="sm neutral-700/50 dark:neutral-300/50"
       />

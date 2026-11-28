@@ -10,8 +10,8 @@ import { electronPageTransport, fetchWebPage, resolveAllAddresses } from './page
 
 const SERPER_SEARCH_URL = 'https://google.serper.dev/search'
 const DUCKDUCKGO_SEARCH_URL = 'https://html.duckduckgo.com/html/'
-/** A Wikipedia API address in any language, for example `es.wikipedia.org`. */
-const WIKIPEDIA_API = /^https:\/\/[a-z]{2,3}(?:-[a-z]+)?\.wikipedia\.org\/w\/api\.php$/
+/** A Wikipedia API address in any language, for example `es.wikipedia.org`, or the Wikimedia Commons API. */
+const WIKIPEDIA_API = /^https:\/\/(?:[a-z]{2,3}(?:-[a-z]+)?\.wikipedia|commons\.wikimedia)\.org\/w\/api\.php$/
 
 /**
  * Wikimedia asks every API client for a User-Agent with a name and a contact.
@@ -23,8 +23,8 @@ const TIMEOUT_MS = 15_000
 const MAX_BODY_CHARACTERS = 2_000_000
 
 /**
- * Accepts the requests that the search tool sends: a Serper search, a SearXNG JSON search,
- * a DuckDuckGo HTML search, and a Wikipedia search.
+ * Accepts the requests that the search tools send: a Serper search, a SearXNG JSON search,
+ * a DuckDuckGo HTML search, a Wikipedia search, and a Wikimedia Commons image search.
  *
  * Other requests are refused, so the renderer cannot use main to reach any address without CORS.
  */

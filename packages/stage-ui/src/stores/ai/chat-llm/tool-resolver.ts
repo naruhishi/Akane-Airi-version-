@@ -8,7 +8,7 @@ import type { DescribeToolImage } from './tool-images'
 import { createSparkCommandTool } from '@proj-airi/core-agent/agents/spark-command'
 import { uniqBy } from 'es-toolkit'
 
-import { createWebFetchTools, createWebSearchTools, debug, mcp } from '../../../tools'
+import { createImageSearchTools, createWebFetchTools, createWebSearchTools, debug, mcp } from '../../../tools'
 import { useModsServerChannelStore } from '../../mods/api/channel-server'
 import { useWebSearchStore } from '../../modules/web-search'
 import { withCallSummary } from './tool-call-summary'
@@ -144,7 +144,7 @@ async function resolveWebSearchTools(webSearchTools?: ToolSource): Promise<Tool[
     return []
 
   // Match the trimmed key used by the configuration gate.
-  const [searchTools, pageTools] = await Promise.all([
+  const [searchTools, pageTools, imageTools] = await Promise.all([
     createWebSearchTools({
       provider: webSearchStore.provider,
       apiKey: webSearchStore.activeApiKey.trim(),
@@ -154,8 +154,9 @@ async function resolveWebSearchTools(webSearchTools?: ToolSource): Promise<Tool[
       language: globalThis.localStorage?.getItem('settings/language') || globalThis.navigator?.language,
     }),
     webSearchStore.pageReadingConfigured ? createWebFetchTools() : [],
+    webSearchStore.imageSearchConfigured ? createImageSearchTools() : [],
   ])
-  return [...searchTools, ...pageTools]
+  return [...searchTools, ...pageTools, ...imageTools]
 }
 
 /**

@@ -5,12 +5,18 @@ import { ref, watch } from 'vue'
 
 import { withoutPendingMath } from '../../composables/chat-math'
 import { useMarkdown } from '../../composables/markdown'
+import { restrictRemoteImages } from './remote-images'
 
 interface Props {
   content: string
   class?: string | string[]
   /** True while the message streams. A formula that is still open is not rendered, so it does not flash as an error. */
   streaming?: boolean
+  /**
+   * The remote image origins that load. Other remote images become links.
+   * Without this prop, every image loads.
+   */
+  imageOrigins?: readonly string[]
 }
 
 const props = defineProps<Props>()
@@ -19,9 +25,14 @@ const processedContent = ref('')
 const { process, processSync } = useMarkdown()
 let processRequestId = 0
 
+function sanitize(html: string): string {
+  const clean = DOMPurify.sanitize(html)
+  return props.imageOrigins ? restrictRemoteImages(clean, props.imageOrigins) : clean
+}
+
 async function processRichContent(content: string, requestId: number) {
   try {
-    const result = DOMPurify.sanitize(await process(content))
+    const result = sanitize(await process(content))
     if (requestId === processRequestId)
       processedContent.value = result
   }
@@ -40,7 +51,7 @@ function processContent() {
   }
 
   try {
-    processedContent.value = DOMPurify.sanitize(processSync(content))
+    processedContent.value = sanitize(processSync(content))
   }
   catch (error) {
     console.warn('Failed to process markdown:', error)
@@ -75,6 +86,15 @@ watch(() => [props.content, props.streaming], processContent, { immediate: true 
 .markdown-content :deep(code) {
   font-family: 'Fira Code', 'Monaco', 'Consolas', monospace;
   font-size: 0.875em;
+}
+
+.markdown-content :deep(img) {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  margin: 0.5rem 0;
+  border-radius: 8px;
+  object-fit: contain;
 }
 
 .markdown-content :deep(pre code) {

@@ -68,7 +68,7 @@ It accepts only these requests, and it refuses every other request:
 - A POST to the Serper endpoint.
 - A GET of a SearXNG `/search` URL with `format=json`.
 - A GET of the DuckDuckGo HTML search with a `q` parameter.
-- A GET of a Wikipedia `api.php` query in JSON. Main adds a User-Agent with a name and a contact, as the Wikimedia policy asks.
+- A GET of a Wikipedia or Wikimedia Commons `api.php` query in JSON. Main adds a User-Agent with a name and a contact, as the Wikimedia policy asks.
 
 It also downloads pages for the `web_fetch` tool with `fetchWebPage` in `page.ts`:
 

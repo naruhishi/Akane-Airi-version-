@@ -49,6 +49,7 @@
     "./libs": "./src/libs/index.ts",
     "./models/*": "./src/models/*.ts",
     "./services/*": "./src/services/*.ts",
+    "./tools/image-search": "./src/tools/image-search.ts",
     "./tools/mcp": "./src/tools/mcp.ts",
     "./tools/web-fetch": "./src/tools/web-fetch.ts",
     "./tools/web-search": "./src/tools/web-search.ts",

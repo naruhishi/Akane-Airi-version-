@@ -48,7 +48,8 @@ export function setWebSearchFetch(next: typeof fetch): void {
   searchFetch.value = next
 }
 
-function hostFetch(): typeof fetch {
+/** The fetch of the search services: the host fetch of the desktop app, or the global fetch. */
+export function searchHostFetch(): typeof fetch {
   return searchFetch.value ?? globalThis.fetch
 }
 
@@ -306,7 +307,7 @@ const serperResponse = v.object({
 })
 
 async function searchSerper(apiKey: string, input: WebSearchInput, maxResults: number, signal: AbortSignal): Promise<SearchResult[]> {
-  const response = await hostFetch()(SERPER_SEARCH_URL, {
+  const response = await searchHostFetch()(SERPER_SEARCH_URL, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': apiKey },
     body: JSON.stringify({
@@ -370,7 +371,7 @@ async function searchSearxng(address: string, googleOnly: boolean, input: WebSea
   if (googleOnly)
     url.searchParams.set('engines', 'google')
 
-  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
+  const response = await searchHostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
   if (response.status === 403)
     throw new Error('web search failed: searxng 403. Add `json` to `search.formats` in the settings.yml of SearXNG.')
   if (!response.ok)
@@ -441,7 +442,7 @@ async function searchDuckDuckGo(input: WebSearchInput, maxResults: number, signa
   if (input.time_range)
     url.searchParams.set('df', DUCKDUCKGO_TIME_RANGES[input.time_range])
 
-  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'text/html' }, signal })
+  const response = await searchHostFetch()(url.href, { method: 'GET', headers: { accept: 'text/html' }, signal })
   // DuckDuckGo answers its bot check with 202.
   if (response.status === 202)
     throw new Error('web search failed: duckduckgo asked for a bot check')
@@ -476,7 +477,7 @@ async function searchWikipedia(input: WebSearchInput, language: string, signal: 
   url.searchParams.set('format', 'json')
   url.searchParams.set('utf8', '1')
 
-  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
+  const response = await searchHostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
   if (!response.ok)
     throw new Error(`web search failed: wikipedia ${response.status}`)
   const parsed = v.safeParse(wikipediaResponse, await response.json().catch(() => undefined))

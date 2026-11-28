@@ -1,4 +1,5 @@
 export * from './debug'
+export * from './image-search'
 export * from './mcp'
 export * from './web-fetch'
 export * from './web-search'

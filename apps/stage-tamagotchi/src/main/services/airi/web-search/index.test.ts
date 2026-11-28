@@ -20,6 +20,8 @@ describe('web search proxy', () => {
     { url: 'https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=airi&format=json', method: 'GET' as const, allowed: true },
     { url: 'https://es.wikipedia.org/w/api.php?action=edit&format=json', method: 'GET' as const, allowed: false },
     { url: 'https://es.wikipedia.org.example.com/w/api.php?action=query&format=json', method: 'GET' as const, allowed: false },
+    { url: 'https://commons.wikimedia.org/w/api.php?action=query&generator=search&format=json', method: 'GET' as const, allowed: true },
+    { url: 'https://meta.wikimedia.org/w/api.php?action=query&format=json', method: 'GET' as const, allowed: false },
   ])('allows $url with $method: $allowed', ({ url, method, allowed }) => {
     expect(isAllowedSearchRequest({ url, method })).toBe(allowed)
   })

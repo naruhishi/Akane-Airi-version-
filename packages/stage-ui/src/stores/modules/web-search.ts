@@ -16,7 +16,7 @@ import { composeWebSearchToolsetPrompt, hasWebSearchHost } from '../../tools/web
 import { useLlmToolsetPromptsStore } from '../ai/chat-llm/toolset-prompts'
 
 /** The English source text of the guidance. The messages have no interpolation, so the messages are the text. */
-const sourcePrompts = parse(object({ base: object({ prompt: object({ 'web-search': string(), 'web-fetch': string() }) }) }), enMessages).base.prompt
+const sourcePrompts = parse(object({ base: object({ prompt: object({ 'web-search': string(), 'web-fetch': string(), 'image-search': string() }) }) }), enMessages).base.prompt
 
 /** The translator of the component that creates the store. It is undefined without one. */
 function componentTranslator(): ComposerTranslation | undefined {
@@ -78,6 +78,8 @@ export const useWebSearchStore = defineStore('web-search', () => {
   })
   /** The page reading tool comes with the search tool, in the desktop app only. */
   const pageReadingConfigured = computed(() => configured.value && hasWebPageHost())
+  /** The Commons image search comes with the search tool, in the desktop app only. */
+  const imageSearchConfigured = computed(() => configured.value && hasWebSearchHost())
 
   // Keep the safety/when-to-search guidance mounted iff the tool is mounted.
   // Clauses must key off the same `configured` gate the tool does, never a raw
@@ -85,11 +87,13 @@ export const useWebSearchStore = defineStore('web-search', () => {
   // A language change registers the guidance again in the new language.
   const toolsetPrompt = computed(() => t ? composeWebSearchToolsetPrompt(t) : sourcePrompts['web-search'])
   const pageReadingPrompt = computed(() => t ? t('base.prompt.web-fetch') : sourcePrompts['web-fetch'])
-  watch([configured, pageReadingConfigured, toolsetPrompt, pageReadingPrompt], ([isConfigured, readsPages, content, pageContent]) => {
+  const imageSearchPrompt = computed(() => t ? t('base.prompt.image-search') : sourcePrompts['image-search'])
+  watch([configured, pageReadingConfigured, imageSearchConfigured, toolsetPrompt, pageReadingPrompt, imageSearchPrompt], ([isConfigured, readsPages, findsImages, content, pageContent, imageContent]) => {
     if (isConfigured) {
       toolsetPromptsStore.registerToolsetPrompts('web-search', [
         { id: 'web-search', content },
         ...(readsPages ? [{ id: 'web-fetch', content: pageContent }] : []),
+        ...(findsImages ? [{ id: 'image-search', content: imageContent }] : []),
       ])
     }
     else {
@@ -118,6 +122,7 @@ export const useWebSearchStore = defineStore('web-search', () => {
     activeApiKey,
     configured,
     pageReadingConfigured,
+    imageSearchConfigured,
     resetState,
   }
 })

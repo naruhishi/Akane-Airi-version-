@@ -110,6 +110,16 @@ Status: done, except a test in the real app.
 - The `web_fetch` tool reads one page. Main downloads it (`web-search/page.ts`) and the renderer extracts the text with `DOMParser`.
 - Not tested: `electronPageTransport` in a real Electron process. Electron in a cloud session does not trust the certificate of the agent proxy.
 
+### 5. Images in the chat
+
+The owner asked on 2026-11-28 that the assistant can show images in the chat.
+
+Status: done, except a test in the real app.
+
+- The Markdown renderer already showed `![...](url)` images. The model had no image URLs and no guidance.
+- The `image_search` tool finds free images on Wikimedia Commons through main. The guidance tells the model to write a Markdown image.
+- Assistant replies load remote images only from `upload.wikimedia.org`. Other images become links, so an injected page cannot load a tracking URL.
+
 ## Checks
 
 - Run commands from the repository root. Add `--config.verify-deps-before-run=false` to `pnpm` when pnpm stops to verify dependencies.
