@@ -11,6 +11,7 @@ import { copyArrayBuffer } from '@proj-airi/stage-ui/libs/data-transfer'
 import { usePiniaSynced } from '@proj-airi/stage-ui/libs/pinia'
 import { initializeAnalytics } from '@proj-airi/stage-ui/libs/product-signals'
 import { setLocalLlmHost } from '@proj-airi/stage-ui/libs/providers/providers/llama-cpp-local'
+import { setPiperLocalHost } from '@proj-airi/stage-ui/libs/providers/providers/piper-local'
 import { isSherpawModelBundled, setSherpawModelAssetHost } from '@proj-airi/stage-ui/libs/providers/providers/sherpaw/model-assets'
 import { useAuthStore } from '@proj-airi/stage-ui/stores/auth'
 import { useCharacterOrchestratorStore } from '@proj-airi/stage-ui/stores/character'
@@ -52,6 +53,7 @@ import {
   i18nSetLocale,
 } from '../shared/eventa'
 import { electronLocalLlmConnect, electronLocalLlmListModels } from '../shared/eventa/local-llm'
+import { electronLocalTtsListVoices, electronLocalTtsSynthesize } from '../shared/eventa/local-tts'
 import { electronModelAssetCancel, electronModelAssetEnsure, electronModelAssetRemove, electronModelAssetRestore, electronModelAssetsClear, electronModelAssetsList, electronModelAssetStatusChanged } from '../shared/eventa/model-assets'
 import {
   electronPluginUpdateCapability,
@@ -138,6 +140,11 @@ setWebSearchFetch(async (input, init) => {
     ...(typeof init?.body === 'string' ? { body: init.body } : {}),
   })
   return new Response(response.body, { status: response.status, headers: { 'content-type': response.contentType } })
+})
+// The local Spanish voices run with sherpa-onnx in main.
+setPiperLocalHost({
+  listVoices: useElectronEventaInvoke(electronLocalTtsListVoices),
+  synthesize: useElectronEventaInvoke(electronLocalTtsSynthesize),
 })
 // Main downloads pages for the `web_fetch` tool and refuses local and private addresses.
 const requestWebPage = useElectronEventaInvoke(electronWebPageRequest)

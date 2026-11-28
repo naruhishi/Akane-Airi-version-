@@ -48,6 +48,7 @@
     "electron-updater": "^6.8.9",
     "node-macos-disclaim": "catalog:",
     "node-pty": "catalog:",
+    "sherpa-onnx-node": "catalog:",
     "uiohook-napi": "catalog:"
   },
   "optionalDependencies": {

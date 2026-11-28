@@ -1802,6 +1802,11 @@ pages:
           title: Playground de Voz
           validation:
             error-missing-api-key: Por favor ingresa una clave API para probar la voz.
+      piper-local:
+        title: Voces Piper
+        description: Voces en español en este equipo. Cada voz se descarga la primera vez que se usa.
+        playground:
+          default-text: Hola, soy tu asistente. ¿En qué te puedo ayudar hoy?
       llama-cpp-local:
         title: Modelos locales
         description: llama.cpp dentro de la app

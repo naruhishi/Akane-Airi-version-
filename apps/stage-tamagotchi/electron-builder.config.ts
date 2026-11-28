@@ -113,6 +113,8 @@ export default {
   asarUnpack: [
     '**/*.node',
     '**/node_modules/@auv-js/cli-*/bin/**',
+    // Windows loads the DLLs of the speech addon from the directory of its `.node` file.
+    '**/node_modules/sherpa-onnx-*-*/**',
   ],
   extraResources: [
     {

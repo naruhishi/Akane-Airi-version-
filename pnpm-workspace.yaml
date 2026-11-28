@@ -428,6 +428,11 @@ catalog:
   resend: ^6.22.0
   rollup: ^4.68.8
   semver: ^7.8.5
+  # NOTICE:
+  # Pinned to 1.x because sherpa-onnx 2.0 removed the built-in espeak-ng phonemizer that Piper voices need.
+  # Source: the vits-data-dir deprecation warning of sherpa-onnx-node 2.0.3.
+  # Removal condition: a 2.x Node package can phonemize Piper text without an external tool.
+  sherpa-onnx-node: 1.13.8
   shiki: ^4.4.3
   simple-git-hooks: ^2.14.0
   socket.io: ^4.8.4

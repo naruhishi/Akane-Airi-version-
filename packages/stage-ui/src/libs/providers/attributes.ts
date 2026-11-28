@@ -101,6 +101,7 @@ const providerAttributesById = {
   'openrouter-ai': paidCloud,
   'openrouter-audio-speech': paidCloud,
   'perplexity-ai': paidCloud,
+  'piper-local': freeLocal,
   'player2-speech': freeLocal,
   'prompt-api': freeLocal,
   'runcrate': paidCloud,

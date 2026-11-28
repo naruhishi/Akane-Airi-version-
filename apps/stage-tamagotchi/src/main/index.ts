@@ -58,6 +58,7 @@ import { registerIOTraceHub } from './services/airi/io-trace-hub/register'
 import { IOTraceRecordingService } from './services/airi/io-trace-recording'
 import { recordHubRecords } from './services/airi/io-trace-recording/hub'
 import { setupLocalLlm } from './services/airi/local-llm'
+import { setupLocalTts } from './services/airi/local-tts'
 import { setupMcpManager } from './services/airi/mcp-servers'
 import { reviewAutoApproval } from './services/airi/mcp-servers/auto-review-client'
 import { deliverTerminalNotice } from './services/airi/mcp-servers/terminal-notice'
@@ -286,6 +287,7 @@ app.whenReady().then(async () => {
   setupSherpawModelAssetsProtocol(getRendererRoot)
   setupSherpawModelAssets(createContext(ipcMain).context)
   setupLocalLlm(createContext(ipcMain).context)
+  setupLocalTts(createContext(ipcMain).context)
   setupWebSearchProxy(createContext(ipcMain).context)
   defineInvokeHandler(createContext(ipcMain).context, electronErrorReportingSet, enabled => errorReporting.setEnabled(Boolean(enabled)))
   setupPermissionHandlers(session.defaultSession, hasSelectedScreenCaptureSource)

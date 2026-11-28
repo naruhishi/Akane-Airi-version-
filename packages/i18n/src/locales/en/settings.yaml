@@ -2440,6 +2440,11 @@ pages:
           validation:
             error-missing-api-key: Please enter an API key to test the voice.
         title: ElevenLabs
+      piper-local:
+        title: Piper voices
+        description: Spanish voices on this computer. A voice downloads at its first use.
+        playground:
+          default-text: Hello, I am your assistant. How can I help you today?
       llama-cpp-local:
         title: Local models
         description: llama.cpp in the app

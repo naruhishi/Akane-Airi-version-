@@ -60,6 +60,17 @@ Requests run one after another, so two chat windows cannot start two servers. Th
 
 To pin a new llama.cpp release, change `LLAMA_CPP_TAG` and every engine size and SHA-256 in `catalog.ts`.
 
+## Local voices
+
+The `piper-local` speech provider speaks Spanish with Piper voices on this computer. Kokoro has no Spanish voices.
+Open **Settings → Providers → Piper voices** to test a voice, and select it in **Settings → Modules → Speech**.
+
+- `LocalTtsManager` in `src/main/services/airi/local-tts` runs `sherpa-onnx-node` in main and returns a 16-bit WAV file.
+- The catalog pins four voices and the espeak-ng files for Spanish. A voice downloads at its first use, about 63 to 114 MB.
+- `sherpa-onnx-node` stays at 1.13. Version 2.0 removed the built-in espeak-ng phonemizer that Piper voices need.
+- Electron refuses external buffers, so each request sets `enableExternalBuffer: false`.
+- The installer unpacks the `.node` file and the DLLs of the addon from `app.asar`.
+
 ## Web search requests
 
 `setupWebSearchProxy` in `src/main/services/airi/web-search` sends the search requests of the `web_search` tool.

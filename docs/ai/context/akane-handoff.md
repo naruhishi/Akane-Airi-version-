@@ -84,19 +84,15 @@ Status: done, except a test on Windows.
 
 ### 3. Speech output in Spanish
 
-- `kokoro-local` uses `kokoro-js` 1.2.1. Its voices are English only (`af_`, `am_`, `bf_`, `bm_`). It cannot speak Spanish.
-- Candidate engines for local Spanish speech:
+Status: done, except a test on Windows. The owner chose the native sherpa-onnx addon.
 
-  | Option | Where it runs | Notes |
-  | --- | --- | --- |
-  | `sherpa-onnx-node` (npm 2.0.3) with Piper VITS Spanish voices | Electron main, native addon | Fast on the CPU. The installer must unpack the `.node` file and its DLLs from the asar archive. |
-  | Piper executable from a pinned release | Child process of main, like `llama-server` | Reuses the download and process code of `local-llm`. One process per request is slow. |
-  | sherpa-onnx WASM speech build | Renderer | No native code. Slower than native. Sherpaw has no speech output package. |
-  | Windows voices through `speechSynthesis` | Renderer | No model download. The voice quality is low. |
-
-- sherpa-onnx publishes Piper Spanish voices in its `tts-models` release, for example Mexican, Argentine, and Spain voices. Confirm the exact names and licenses there.
-- The root `AGENTS.md` requires that the owner chooses the library. Show this table to the owner and ask before you add a dependency.
-- A speech provider can follow the `kokoro-local` shape: a custom `fetch` that returns audio. The app injects a host for main, as `setLocalLlmHost` does for the chat provider.
+- `sherpa-onnx-node` 2.0 removed espeak-ng. Piper text then needs an external phonemizer, and Node has none. The app pins 1.13.8.
+- In Electron, the addon fails with "External buffers are not allowed". `enableExternalBuffer: false` in each request fixes it.
+  A test in Electron 43.8.4 with `ELECTRON_RUN_AS_NODE` spoke a sentence after the fix.
+- The voices come from the Hugging Face repositories of the sherpa-onnx author (`csukuangfj/vits-piper-*`), pinned by revision, size, and SHA-256.
+- Spanish needs only 7 espeak-ng files: `phondata`, `phonindex`, `phontab`, `intonations`, `es_dict`, `lang/roa/es`, and `lang/roa/es-419`.
+- On a CPU with 2 threads, a sentence of 4.6 seconds took 0.24 seconds.
+- Not tested: the packaged Windows addon from `app.asar.unpacked`, and the speech pipeline of the app with this provider.
 
 ### 4. Internet access from the PC
 
