@@ -43,9 +43,11 @@ onMounted(async () => {
 </script>
 
 <template>
+  <!-- The voices run on this computer, so the page has no API key field. -->
   <SpeechProviderSettings
     :provider-id="providerId"
     :default-model="defaultModel"
+    hide-api-key
   >
     <template #playground>
       <SpeechPlayground
