@@ -116,7 +116,11 @@ Status: done, except a test in the real app.
 - The `image_search` tool finds free images on Wikimedia Commons through main. The guidance tells the model to write a Markdown image.
 - Assistant replies load remote images only from `upload.wikimedia.org` and `thumb.wikimedia.org`. Other images become links, so an injected page cannot load a tracking URL.
 - Commons moved its thumbnails to `thumb.wikimedia.org`. The first version accepted only `upload`, so no image showed. Gemma 4 E4B then wrote a correct Markdown image in a test.
-- On Windows, `computer_act` cannot start a program: AUV only activates an open window, and the openable app list is empty. The `terminal_exec` description tells the model to start programs with `Start-Process` in PowerShell.
+- On Windows, `computer_act` could not start a program: AUV only activates an open window, and the openable app list was empty.
+  The AUV executor now starts 10 known apps by a fixed `Start-Process` target. Other programs start through `terminal_exec`.
+- In akane-7, the owner saw no tool call for an image or for Notepad. Web search was off by default, so `image_search` was missing. Local-only builds now start with web search on.
+- A test with the Spanish AIRI prompt, the Iru card, and the real bundled tools: Gemma 4 E4B called `image_search` for an image.
+  For "abre la calculadora", it called `computer_act` open in some runs and wrote a `CALL` token in others. The `CALL` syntax of the prompt confuses a 4B model.
 
 ## Checks
 

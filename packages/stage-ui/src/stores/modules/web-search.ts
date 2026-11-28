@@ -47,7 +47,8 @@ export const useWebSearchStore = defineStore('web-search', () => {
   const toolsetPromptsStore = useLlmToolsetPromptsStore()
   const t = componentTranslator()
 
-  const enabled = useLocalStorageManualReset<boolean>('settings/web-search/enabled', false)
+  // A local-only build offers the search that needs no key, so it starts with search on.
+  const enabled = useLocalStorageManualReset<boolean>('settings/web-search/enabled', isLocalOnlyBuild())
   const apiKey = useLocalStorageManualReset<string>('settings/web-search/api-key', '')
   // A local-only build has no account for a paid service, so it starts with the search that needs no key.
   const provider = useLocalStorageManualReset<WebSearchProvider>('settings/web-search/provider', isLocalOnlyBuild() ? 'free' : 'tavily')

@@ -1387,7 +1387,7 @@ describe('bundledTerminalDescription', () => {
     const description = bundledTerminalDescription('Run a command.', 'win32')
 
     expect(description).toContain('`Start-Process notepad`')
-    expect(description).toContain('not with computer_act')
+    expect(description).toContain('computer_act with action open starts Notepad')
   })
 
   it('adds no Windows guidance on other systems', () => {

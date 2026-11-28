@@ -18,6 +18,7 @@ const temporaryDirectories: string[] = []
 function createExecutor(overrides: {
   clickResult?: unknown
   typeResult?: unknown
+  launchApp?: (target: string) => Promise<void>
 } = {}) {
   const rootPromise = mkdtemp(join(tmpdir(), 'airi-auv-executor-'))
   const calls = {
@@ -82,7 +83,7 @@ function createExecutor(overrides: {
         executor: 'auv',
         sessionRoot: root,
         screenshotsDir: join(root, 'screenshots'),
-      }), { runtime }),
+      }), { runtime, launchApp: overrides.launchApp }),
       runner,
       calls,
       client,
@@ -198,5 +199,35 @@ describe('aUV Windows executor', () => {
     controller.abort(new Error('Turbo revoked'))
     await expect(pending).rejects.toThrow('Turbo revoked')
     expect(calls.typeText).toHaveBeenCalledOnce()
+  })
+
+  it('starts a known Windows app that is not open, with its fixed target', async () => {
+    const launchApp = vi.fn(async () => {})
+    const { executor, calls } = await createExecutor({ launchApp })
+    calls.activate.mockResolvedValueOnce({ verification: { verification: { case: 'notVerified' } } })
+
+    const result = await executor.openApp({ app: 'Bloc de notas' })
+
+    expect(launchApp).toHaveBeenCalledExactlyOnceWith('notepad.exe')
+    expect(result.notes.join(' ')).toContain('computer_observe')
+  })
+
+  it('brings an open known app to the front without starting it again', async () => {
+    const launchApp = vi.fn(async () => {})
+    const { executor, calls } = await createExecutor({ launchApp })
+    calls.activate.mockResolvedValueOnce({ verification: { verification: { case: 'verifiedForeground' } } })
+
+    await executor.openApp({ app: 'Calculator' })
+
+    expect(launchApp).not.toHaveBeenCalled()
+  })
+
+  it('starts nothing for an app without a fixed target', async () => {
+    const launchApp = vi.fn(async () => {})
+    const { executor, calls } = await createExecutor({ launchApp })
+    calls.activate.mockResolvedValueOnce({ verification: { verification: { case: 'notVerified' } } })
+
+    await expect(executor.openApp({ app: 'notepad.exe; Remove-Item C:\\' })).rejects.toThrow(/did not verify/)
+    expect(launchApp).not.toHaveBeenCalled()
   })
 })

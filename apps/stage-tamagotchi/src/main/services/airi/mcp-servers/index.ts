@@ -80,15 +80,14 @@ function bundledComputerUseExecutor() {
 /**
  * The description of the bundled `terminal_exec` tool, with the desktop guidance for the model.
  *
- * On Windows, AUV only activates a window that is open, and `computer_act` refuses every app by default.
- * So the model must start a program with this tool, in PowerShell.
+ * On Windows, `computer_act` starts only the known apps of `computer-use-mcp`. Other programs start with this tool, in PowerShell.
  */
 export function bundledTerminalDescription(description: string | undefined, hostPlatform: NodeJS.Platform): string {
   return [
     description ?? 'Run a command in a local Shell.',
     'The bundled MCP includes AUV desktop observation and input. Use it for visual work. AIRI asks before each change unless Computer Use full mode is on for this conversation. Terminal permission is separate.',
     ...(hostPlatform === 'win32'
-      ? ['On Windows, start a program with this tool, not with computer_act. Use its executable name in PowerShell, for example `Start-Process notepad` for Notepad (Bloc de notas), `Start-Process calc`, `Start-Process mspaint`, `Start-Process explorer`, or `Start-Process msedge https://example.com`. Then call computer_observe to see the window.']
+      ? ['On Windows, computer_act with action open starts Notepad (Bloc de notas), Calculator, Paint, File Explorer, Edge, Chrome, Word, Excel, PowerPoint, and Spotify. Start other programs with this tool and their executable name in PowerShell, for example `Start-Process notepad`. Then call computer_observe to see the window.']
       : []),
     'Use confirmed facts to work toward the user’s goal.',
     'If evidence is incomplete, choose an observation that can resolve the gap.',

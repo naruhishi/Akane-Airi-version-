@@ -86,7 +86,7 @@ describe('resolveComputerUseConfig', () => {
     const config = resolveComputerUseConfig()
 
     expect(config.executor).toBe('auv')
-    expect(config.openableApps).toEqual([])
+    expect(config.openableApps).toEqual(process.platform === 'win32' ? expect.arrayContaining(['Notepad']) : [])
     expect(config.permissionChainHint).toContain('AUV daemon -> local Windows Runner')
     expect(config.auv.storeRoot).toContain('auv')
     expect(config.auv.startupTimeoutMs).toBe(10_000)

@@ -170,6 +170,8 @@ The desktop policy boundary is narrow:
 `dry-run` only describes desktop input.
 The AUV backend executes through the app-owned daemon and refuses stale, placeholder, or cross-window mutation attempts.
 Terminal uses its own runner and is the route for launching a process that has no existing window.
+On Windows, `desktop_open_app` also starts a known app that has no window: Notepad, Calculator, Paint, File Explorer, Microsoft Edge, Google Chrome, Word, Excel, PowerPoint, and Spotify.
+`app-aliases.ts` gives each one a fixed `Start-Process` target, so the requested name never reaches PowerShell. Other apps still start through Terminal.
 
 ## Environment Variables
 
@@ -203,7 +205,7 @@ Host control:
 Desktop orchestration:
 
 - `COMPUTER_USE_OPENABLE_APPS`
-  - default `Terminal,Cursor,Google Chrome`
+  - default `Terminal,Cursor,Google Chrome`. With the `auv` executor, the default is the known Windows apps above on Windows, and empty elsewhere.
 - `COMPUTER_USE_DENY_APPS`
   - default includes `1Password`, `Keychain`, `System Settings`, `Activity Monitor`, `AIRI`
 - `COMPUTER_USE_DENY_WINDOW_TITLES`

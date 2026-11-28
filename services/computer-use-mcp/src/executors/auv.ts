@@ -31,12 +31,15 @@ import type {
 import type { AuvExecutorRuntime, AuvSession } from './auv-runtime'
 
 import { Buffer } from 'node:buffer'
+import { execFile } from 'node:child_process'
 import { hostname } from 'node:os'
 import { platform } from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
+import { promisify } from 'node:util'
 
 import { CaptureResolution as CaptureResolutionValue, ImageEncoding as ImageEncodingValue, InputPolicy as InputPolicyValue, MouseButton as MouseButtonValue } from '@auv-js/sdk'
 
+import { getWindowsLaunchTarget } from '../app-aliases'
 import { errorMessageFromValue } from '../utils/error-message'
 import { writeScreenshotArtifact } from '../utils/screenshot'
 import { AuvExecutorError, wrapAuvError } from './auv-errors'
@@ -115,10 +118,22 @@ function isInside(bounds: Bounds | undefined, x: number, y: number) {
 
 export interface AuvExecutorOptions {
   runtime?: AuvExecutorRuntime
+  /**
+   * Starts a known app by its fixed target. Only Windows has a default.
+   *
+   * @default `Start-Process` in PowerShell on Windows
+   */
+  launchApp?: (target: string) => Promise<void>
+}
+
+/** Starts a known Windows app. The target comes from the app aliases, never from model text. */
+async function startWindowsApp(target: string) {
+  await promisify(execFile)('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `Start-Process -FilePath '${target}'`], { windowsHide: true, timeout: 15_000 })
 }
 
 export function createAuvExecutor(config: ComputerUseConfig, options: AuvExecutorOptions = {}): DesktopExecutor {
   const runtime = options.runtime ?? createAuvExecutorRuntime(config)
+  const launchApp = options.launchApp ?? (platform === 'win32' ? startWindowsApp : undefined)
   let knownSession: AuvSession | undefined
 
   const ensureSession = async () => {
@@ -358,8 +373,22 @@ export function createAuvExecutor(config: ComputerUseConfig, options: AuvExecuto
     takeScreenshot: async (request, options = {}) => captureDisplay(await ensureSession(), request, options),
     openApp: async (input: OpenAppActionInput, options = {}) => {
       const session = await ensureSession()
-      const activation = await callRunner(session, `activate app ${input.app}`, runner => runner.applications.activate({ applicationId: input.app }, { signal: options.signal }))
-      return requireVerifiedActivation(activation, input.app, 'activated', config, session)
+      const activate = () => callRunner(session, `activate app ${input.app}`, runner => runner.applications.activate({ applicationId: input.app }, { signal: options.signal }))
+      const target = getWindowsLaunchTarget(input.app)
+      if (!target || !launchApp)
+        return requireVerifiedActivation(await activate(), input.app, 'activated', config, session)
+
+      // AUV activates only an open window. A known app that is not open starts first.
+      const activation = await activate().catch(() => undefined)
+      if (activation?.verification?.verification?.case === 'verifiedForeground')
+        return actionResult([`activated existing app window ${input.app}`], executionTarget(config, session))
+      try {
+        await launchApp(target)
+      }
+      catch (error) {
+        throw new AuvExecutorError('unavailable', `${input.app} did not start: ${errorMessageFromValue(error)}`)
+      }
+      return actionResult([`started ${input.app}. Call computer_observe to see its window before the next action.`], executionTarget(config, session))
     },
     focusApp: async (input: FocusAppActionInput, options = {}) => {
       const session = await ensureSession()

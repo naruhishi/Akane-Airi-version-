@@ -4,6 +4,8 @@ interface KnownAppDefinition {
   canonical: string
   aliases: string[]
   launchNames?: string[]
+  /** The fixed target that `Start-Process` opens on Windows. Model text never reaches the launch command. */
+  windowsTarget?: string
 }
 
 const knownApps: KnownAppDefinition[] = [
@@ -15,9 +17,27 @@ const knownApps: KnownAppDefinition[] = [
     aliases: ['visual studio code', 'visual studio code for mac', 'vs code', 'vscode', 'code'],
     launchNames: ['Visual Studio Code', 'Visual Studio Code for mac'],
   },
-  { canonical: 'Google Chrome', aliases: ['google chrome', 'chrome'] },
+  { canonical: 'Google Chrome', aliases: ['google chrome', 'chrome'], windowsTarget: 'chrome.exe' },
   { canonical: 'Electron', aliases: ['electron'] },
+  // Windows apps. The aliases include the Spanish names that users type.
+  { canonical: 'Notepad', aliases: ['notepad', 'bloc de notas'], windowsTarget: 'notepad.exe' },
+  { canonical: 'Calculator', aliases: ['calculator', 'calculadora', 'calc'], windowsTarget: 'calc.exe' },
+  { canonical: 'Paint', aliases: ['paint', 'mspaint'], windowsTarget: 'mspaint.exe' },
+  { canonical: 'File Explorer', aliases: ['file explorer', 'explorer', 'explorador de archivos', 'explorador'], windowsTarget: 'explorer.exe' },
+  { canonical: 'Microsoft Edge', aliases: ['microsoft edge', 'edge', 'msedge'], windowsTarget: 'msedge.exe' },
+  { canonical: 'Microsoft Word', aliases: ['microsoft word', 'word', 'winword'], windowsTarget: 'winword.exe' },
+  { canonical: 'Microsoft Excel', aliases: ['microsoft excel', 'excel'], windowsTarget: 'excel.exe' },
+  { canonical: 'Microsoft PowerPoint', aliases: ['microsoft powerpoint', 'powerpoint'], windowsTarget: 'powerpnt.exe' },
+  { canonical: 'Spotify', aliases: ['spotify'], windowsTarget: 'spotify:' },
 ]
+
+/** The apps that the AUV executor can open on Windows by default. Each one has a fixed launch target. */
+export const defaultWindowsOpenableApps = knownApps.filter(app => app.windowsTarget).map(app => app.canonical)
+
+/** The fixed `Start-Process` target of a known Windows app, or `undefined` for another app. */
+export function getWindowsLaunchTarget(value: string) {
+  return getKnownAppDefinition(value)?.windowsTarget
+}
 
 const APP_SUFFIX_RE = /\.app$/u
 const WHITESPACE_RE = /\s+/gu

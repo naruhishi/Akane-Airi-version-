@@ -3,6 +3,8 @@ import type { ApprovalMode, Bounds, ComputerUseConfig, DisplaySize, ExecutorKind
 import { join } from 'node:path'
 import { cwd, env, platform } from 'node:process'
 
+import { defaultWindowsOpenableApps } from './app-aliases'
+
 const defaultDeniedApps = [
   '1password',
   'keychain',
@@ -28,7 +30,7 @@ function normalizeHomePathToken(value: string) {
 
 function resolveDefaultOpenableApps(executor: ExecutorKind, hostPlatform: NodeJS.Platform) {
   if (executor === 'auv') {
-    return []
+    return hostPlatform === 'win32' ? [...defaultWindowsOpenableApps] : []
   }
 
   if (executor === 'linux-x11') {

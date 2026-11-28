@@ -104,7 +104,7 @@ export const desktopDescriptors: ToolDescriptor[] = [
   {
     canonicalName: 'desktop_open_app',
     displayName: 'Desktop Open App',
-    summary: 'Open or activate an application. On AUV, this activates an existing window; launch a missing app through the approved Terminal lane. Requires the app to be in COMPUTER_USE_OPENABLE_APPS configuration.',
+    summary: 'Open or activate an application. On AUV, this activates an existing window. On Windows, a known app that is not open starts first: Notepad, Calculator, Paint, File Explorer, Microsoft Edge, Google Chrome, Word, Excel, PowerPoint, and Spotify. Launch other apps through the approved Terminal lane. Requires the app to be in COMPUTER_USE_OPENABLE_APPS configuration.',
     lane: 'desktop',
     kind: 'control',
     readOnly: false,
