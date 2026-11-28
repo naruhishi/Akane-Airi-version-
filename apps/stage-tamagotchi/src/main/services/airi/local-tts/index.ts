@@ -2,6 +2,7 @@ import type { createContext } from '@moeru/eventa/adapters/electron/main'
 
 import type { CreateSpeechEngine } from './manager'
 
+import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,7 +14,8 @@ import { LocalTtsManager } from './manager'
 
 /** Loads a Piper voice with the sherpa-onnx addon. The addon loads on the first request only. */
 const createSherpaEngine: CreateSpeechEngine = async (files) => {
-  const { OfflineTts } = await import('sherpa-onnx-node')
+  // The package is CommonJS and builds its exports at run time. An ES import sees only some of them, so main requires it.
+  const { OfflineTts } = createRequire(import.meta.url)('sherpa-onnx-node') as typeof import('sherpa-onnx-node')
   const tts = await OfflineTts.createAsync({
     model: {
       vits: files,
