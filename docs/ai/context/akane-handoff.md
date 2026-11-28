@@ -55,26 +55,21 @@ The owner wrote this on 2026-11-27, in Spanish:
 
 The request has four parts. Speech recognition in Spanish already works well for the owner.
 
-### 1. Gemma 3 4B as the main model
+### 1. The main model
 
-Status: done. The catalog has `gemma-3-4b` (Q4_K_M and the F16 projector) at revision `d0976223`.
+Status: done. The owner first asked for Gemma 3 4B, then chose Gemma 4 E4B after a comparison.
 
-- At `b12644`, the GGUF template of Gemma 3 has no tools. `/props` reports `supports_tools: false`, and llama-server drops the tools without an error.
-- The app now starts Gemma 3 with `chat-templates/gemma-3-tools.jinja`. The llama-server autoparser reads its `<tool_call>` blocks as OpenAI tool calls.
-- Tests with the real model on the CPU build of `b12644`, with thinking on and off:
-  - Text in Spanish, image input, and image input with tools present: correct.
-  - A web search call, its tool result, and the answer: correct. Streaming gives `tool_calls` deltas.
-  - "Abre el Bloc de notas y escribe ...": two parallel calls, `open_app` and `type_text`, then a short answer.
-  - "¿Cuánto es 7 por 8?": the model called `web_search`. A 4B model without tool training overuses tools.
-- The original template refuses a second system message and tool messages. The new template accepts both.
+- At `b12644`, the GGUF template of Gemma 3 4B has no tools. llama-server drops the tools without an error, and the model invented a search result.
+  A custom chat template made the tool calls work, but Gemma 3 called tools for questions that needed none.
+- Gemma 4 E4B has native tool calls. llama-server at `b12644` has a Gemma 4 handler, so the catalog entry needs no custom template.
+- Tests of Gemma 4 E4B on the CPU build of `b12644`, with thinking on and off:
+  - A question with an answer that the model knows: an answer without a tool call.
+  - "Abre el Bloc de notas y escribe ...": `open_app`, then `type_text` after the first result, then a confirmation.
+  - A web search call, its tool result, and the answer, in Spanish: correct.
+  - Image input with tools present: correct.
+- The Q4_K_M weights (4.64 GiB) and the projector (0.52 GiB) almost fill a 6 GB GPU. llama.cpp puts the rest in RAM.
+- The model takes audio input, but it gives text output only. Speech output still needs part 3.
 - Not tested: the full AIRI tool list and system prompt in the app, and the CUDA build.
-
-- Add `ggml-org/gemma-3-4b-it-GGUF` to `catalogModels` in `local-llm/catalog.ts`, with its projector, so that it reads images.
-- Pin the revision, the file names, the sizes, and the SHA-256 values from the Hugging Face API. Do not copy them from memory.
-- Gemma 3 has no tool-call tokens. Find out how `llama-server --jinja` at tag `b12644` handles tools for its template. Read `common/chat.cpp` of that tag.
-- Test tool calls and image input with the real model before you promise them to the owner.
-- Gemma 3 has no thinking mode. The thinking switch must not break its requests.
-- `qwen3-vl-4b` in the catalog has native tool calls and reads images. Tell the owner if it is a better choice for computer use.
 
 ### 2. See and use the PC
 

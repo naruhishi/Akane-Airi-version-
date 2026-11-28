@@ -1842,7 +1842,7 @@ pages:
           unload: Descargar de memoria
           retry: Reintentar
         models:
-          gemma-3-4b: Modelo de Google que también ve imágenes, por ejemplo capturas de pantalla. Buen español. Sus herramientas vienen de una plantilla de chat de esta app, así que las usa con menos acierto que Qwen3 VL. Cabe en una GPU de 6 GB.
+          gemma-4-e4b: Modelo de Google con uso nativo de herramientas que también ve imágenes, por ejemplo capturas de pantalla para controlar el equipo. Buen español y modo de razonamiento opcional. En una GPU de 6 GB, una parte funciona en la RAM.
           qwen3-4b: Modelo general rápido y con buen español. Cabe en una GPU de 6 GB.
           qwen3-vl-4b: Modelo general que también ve imágenes, por ejemplo capturas de pantalla para controlar el equipo. Buen español y uso de herramientas. Cabe en una GPU de 6 GB.
           pantheon-proto-rp-1-8-30b-a3b: Modelo de rol basado en Qwen3 30B A3B. Solo usa 3B parámetros a la vez, así que funciona repartido entre GPU y RAM. Entrenado en inglés.

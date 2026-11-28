@@ -29,7 +29,6 @@ vi.mock('./catalog', async (importOriginal) => {
       { id: 'tiny', name: 'Tiny', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('tiny.gguf', 'tiny weights')] },
       { id: 'small', name: 'Small', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('small.gguf', 'small weights')] },
       { id: 'seeing', name: 'Seeing', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('seeing.gguf', 'seeing weights')], projector: pin('mmproj-seeing.gguf', 'projector weights') },
-      { id: 'templated', name: 'Templated', description: 'Test model', license: 'MIT', ramGiB: 1, vramGiB: 1, files: [pin('templated.gguf', 'templated weights')], chatTemplate: { name: 'templated.jinja', source: '{{ bos_token }}' } },
     ],
     // The engine archive is built in `beforeEach`, because its bytes come from `tar`.
     engineBuilds: { 'linux-x64': [{ backend: 'cpu', archives: [] }] },
@@ -136,21 +135,6 @@ describe('localLlmManager', () => {
       model: expect.stringMatching(/seeing\.gguf$/),
       projector: expect.stringMatching(/mmproj-seeing\.gguf$/),
     }))
-  })
-
-  it('writes the chat template of a catalog model and starts the server with it', async () => {
-    const { manager, server } = await createManager()
-    await manager.installEngine('cpu')
-    await manager.installModel('templated')
-    await manager.installModel('tiny')
-
-    await manager.connect('templated')
-    const path = join(directory, 'runtime', 'templates', 'templated.jinja')
-    expect(server.start).toHaveBeenLastCalledWith(expect.objectContaining({ chatTemplate: path }))
-    expect(await readFile(path, 'utf8')).toBe('{{ bos_token }}')
-
-    await manager.connect('tiny')
-    expect(server.start).toHaveBeenLastCalledWith(expect.not.objectContaining({ chatTemplate: expect.anything() }))
   })
 
   it('restarts the server when the thinking setting changes', async () => {
