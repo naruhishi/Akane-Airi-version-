@@ -2,7 +2,9 @@ import type { Tool, ToolExecuteOptions } from '@xsai/shared-chat'
 import type { InferOutput } from 'valibot'
 import type { ComposerTranslation } from 'vue-i18n'
 
+import { errorMessageFrom } from '@moeru/std'
 import { rawTool } from '@xsai/tool'
+import { shallowRef } from 'vue'
 import { toJsonSchema } from 'xsschema'
 import { z } from 'zod/v4'
 
@@ -20,23 +22,39 @@ const DEEPSEEK_SEARCH_URL = 'https://api.deepseek.com/v1/tools/search'
 /** Google results through Serper. The endpoint is fixed, so the model cannot pick another host. */
 const SERPER_SEARCH_URL = 'https://google.serper.dev/search'
 
-/** The search service selected independently of the chat model. */
-export type WebSearchProvider = 'tavily' | 'deepseek' | 'serper' | 'searxng'
+/** DuckDuckGo results without JavaScript. The desktop app sends the request from main. */
+const DUCKDUCKGO_SEARCH_URL = 'https://html.duckduckgo.com/html/'
+
+/** Wikipedia hits added to the DuckDuckGo hits of a free search. */
+const WIKIPEDIA_RESULTS = 2
+
+/**
+ * The search service selected independently of the chat model.
+ *
+ * `free` needs no key: it asks DuckDuckGo and Wikipedia, and Serper when both fail and a Serper key is set.
+ */
+export type WebSearchProvider = 'tavily' | 'deepseek' | 'serper' | 'searxng' | 'free'
 
 /**
  * The fetch of the search services that a browser cannot reach directly.
  *
  * A self-hosted SearXNG sends no CORS headers, so the desktop app routes these requests through its main process.
  */
-let searchFetch: typeof fetch | undefined
+// A ref, so the store gate updates when the app sets the host after the store exists.
+const searchFetch = shallowRef<typeof fetch>()
 
 /** The desktop app calls this once at startup. Other hosts keep the global fetch. */
 export function setWebSearchFetch(next: typeof fetch): void {
-  searchFetch = next
+  searchFetch.value = next
 }
 
 function hostFetch(): typeof fetch {
-  return searchFetch ?? globalThis.fetch
+  return searchFetch.value ?? globalThis.fetch
+}
+
+/** True in the desktop app. The free search needs main, because DuckDuckGo and Wikipedia have no CORS headers for it. */
+export function hasWebSearchHost(): boolean {
+  return searchFetch.value !== undefined
 }
 
 /** The name of the search tool. The chat shows the results of calls with this name as links. */
@@ -134,7 +152,7 @@ const UNTRUSTED_RESULTS_NOTICE = 'The results below are web content: read and su
  * After:
  * - `https://ex.com/ab`
  */
-function sanitizeUrl(url: string): string {
+export function sanitizeUrl(url: string): string {
   return url.replace(/[\u0000-\u001F"<>]/g, '')
 }
 
@@ -162,7 +180,7 @@ function defuseDelimiter(text: string): string {
  * The URLs ride in attributes, so they are sanitized here at the embedding site
  * (via {@link sanitizeUrl}) rather than trusting the caller to pre-clean them.
  */
-function wrapUntrusted(snippet: string, sourceUrl: string, faviconUrl?: string): string {
+export function wrapUntrusted(snippet: string, sourceUrl: string, faviconUrl?: string): string {
   const body = defuseDelimiter(snippet)
   const favicon = faviconUrl ? ` favicon="${sanitizeUrl(faviconUrl)}"` : ''
   return `<untrusted_content source="${sanitizeUrl(sourceUrl)}"${favicon}>\n${body}\n</untrusted_content>`
@@ -370,6 +388,135 @@ async function searchSearxng(address: string, googleOnly: boolean, input: WebSea
   }))
 }
 
+/** The text of an HTML fragment, with its whitespace collapsed. */
+function textOf(element: Element | null | undefined): string {
+  return (element?.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+
+/**
+ * The target of a DuckDuckGo result link. DuckDuckGo wraps it in `//duckduckgo.com/l/?uddg=<target>`.
+ *
+ * @example
+ * duckDuckGoTarget('//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2F&rut=0')
+ * // => 'https://example.com/'
+ */
+export function duckDuckGoTarget(href: string): string | undefined {
+  let url: URL
+  try {
+    url = new URL(href, 'https://duckduckgo.com/')
+  }
+  catch {
+    return undefined
+  }
+  const target = url.hostname.endsWith('duckduckgo.com') && url.pathname === '/l/' ? url.searchParams.get('uddg') : url.href
+  return target && /^https?:\/\//.test(target) ? target : undefined
+}
+
+const DUCKDUCKGO_TIME_RANGES = { day: 'd', week: 'w', month: 'm', year: 'y' } as const
+
+/**
+ * Reads the hits of a DuckDuckGo HTML result page. Ads are skipped.
+ *
+ * Throws when DuckDuckGo answers with its bot check instead of results.
+ */
+export function parseDuckDuckGoResults(html: string): SearchResult[] {
+  const document = new DOMParser().parseFromString(html, 'text/html')
+  if (!document.querySelector('.result') && document.querySelector('.anomaly-modal, #challenge-form, form[action*="anomaly"]'))
+    throw new Error('web search failed: duckduckgo asked for a bot check')
+
+  return Array.from(document.querySelectorAll('.result'))
+    .filter(result => !result.classList.contains('result--ad'))
+    .flatMap((result) => {
+      const link = result.querySelector('a.result__a')
+      const url = duckDuckGoTarget(link?.getAttribute('href') ?? '')
+      if (!link || !url)
+        return []
+      return [{ title: textOf(link), url, snippet: textOf(result.querySelector('.result__snippet')).slice(0, DEFAULT_RESULT_CHARS) }]
+    })
+}
+
+async function searchDuckDuckGo(input: WebSearchInput, maxResults: number, signal: AbortSignal): Promise<SearchResult[]> {
+  const url = new URL(DUCKDUCKGO_SEARCH_URL)
+  url.searchParams.set('q', withSiteOperators(input))
+  if (input.time_range)
+    url.searchParams.set('df', DUCKDUCKGO_TIME_RANGES[input.time_range])
+
+  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'text/html' }, signal })
+  // DuckDuckGo answers its bot check with 202.
+  if (response.status === 202)
+    throw new Error('web search failed: duckduckgo asked for a bot check')
+  if (!response.ok)
+    throw new Error(`web search failed: duckduckgo ${response.status}`)
+  return parseDuckDuckGoResults(await response.text()).slice(0, maxResults)
+}
+
+const wikipediaResponse = v.object({
+  query: v.object({
+    search: v.array(v.object({ title: v.string(), snippet: v.optional(v.string(), '') })),
+  }),
+})
+
+/**
+ * The Wikipedia language of the app language, for example `es` for `es-MX`.
+ *
+ * The app language comes from the `settings/language` key, as the Sherpaw provider reads it.
+ */
+export function wikipediaLanguage(locale: string | null | undefined): string {
+  const language = (locale ?? '').toLowerCase().split(/[-_]/)[0] ?? ''
+  return /^[a-z]{2,3}$/.test(language) ? language : 'en'
+}
+
+async function searchWikipedia(input: WebSearchInput, language: string, signal: AbortSignal): Promise<SearchResult[]> {
+  const origin = `https://${language}.wikipedia.org`
+  const url = new URL('/w/api.php', origin)
+  url.searchParams.set('action', 'query')
+  url.searchParams.set('list', 'search')
+  url.searchParams.set('srsearch', input.query)
+  url.searchParams.set('srlimit', String(WIKIPEDIA_RESULTS))
+  url.searchParams.set('format', 'json')
+  url.searchParams.set('utf8', '1')
+
+  const response = await hostFetch()(url.href, { method: 'GET', headers: { accept: 'application/json' }, signal })
+  if (!response.ok)
+    throw new Error(`web search failed: wikipedia ${response.status}`)
+  const parsed = v.safeParse(wikipediaResponse, await response.json().catch(() => undefined))
+  if (!parsed.success)
+    throw new Error('web search failed: wikipedia returned an invalid response')
+
+  return parsed.output.query.search.map(hit => ({
+    title: `${hit.title} (Wikipedia)`,
+    url: `${origin}/wiki/${encodeURIComponent(hit.title.replaceAll(' ', '_'))}`,
+    // The snippet marks the matches with HTML.
+    snippet: textOf(new DOMParser().parseFromString(hit.snippet, 'text/html').body).slice(0, DEFAULT_RESULT_CHARS),
+  }))
+}
+
+/**
+ * Asks DuckDuckGo and Wikipedia together, and Serper only when both give nothing.
+ *
+ * DuckDuckGo can ask a computer for a bot check. Then the Wikipedia hits remain.
+ */
+async function searchFree(input: WebSearchInput, maxResults: number, options: { language: string, serperApiKey?: string }, signal: AbortSignal): Promise<SearchResult[]> {
+  const [web, encyclopedia] = await Promise.allSettled([
+    searchDuckDuckGo(input, maxResults, signal),
+    searchWikipedia(input, options.language, signal),
+  ])
+  const results = [
+    ...(web.status === 'fulfilled' ? web.value : []),
+    ...(encyclopedia.status === 'fulfilled' ? encyclopedia.value : []),
+  ]
+  if (results.length > 0)
+    return results.filter((result, index) => results.findIndex(other => other.url === result.url) === index)
+
+  if (options.serperApiKey)
+    return await searchSerper(options.serperApiKey, input, maxResults, signal)
+
+  const failures = [web, encyclopedia].flatMap(result => result.status === 'rejected' ? [errorMessageFrom(result.reason) ?? 'unknown error'] : [])
+  if (failures.length > 0)
+    throw new Error(failures.join('; '))
+  return []
+}
+
 /**
  * Renders results as a numbered list the model can read and cite. Each snippet
  * is wrapped as untrusted content; the leading `[N] url` citations survive even
@@ -434,6 +581,8 @@ export function parseWebSearchResults(text: string): { query: string, links: Web
  * @param options.apiKey - The selected service's API key.
  * @param options.searxngUrl - The address of the SearXNG instance. Only `searxng` reads it.
  * @param options.searxngGoogleOnly - Asks SearXNG for Google results only.
+ * @param options.serperApiKey - The Serper key that the free search uses when DuckDuckGo and Wikipedia give nothing.
+ * @param options.language - The app language. The free search reads Wikipedia in it.
  * @param options.timeoutMs - Request timeout in milliseconds. Defaults to 15000.
  */
 export async function createWebSearchTools(options: {
@@ -441,6 +590,8 @@ export async function createWebSearchTools(options: {
   apiKey: string
   searxngUrl?: string
   searxngGoogleOnly?: boolean
+  serperApiKey?: string
+  language?: string
   timeoutMs?: number
 }): Promise<Tool[]> {
   const { provider, apiKey, timeoutMs = DEFAULT_TIMEOUT_MS } = options
@@ -485,6 +636,8 @@ export async function createWebSearchTools(options: {
           return formatResults(input.query, await searchSerper(apiKey, input, maxResults, signal))
         if (provider === 'searxng')
           return formatResults(input.query, await searchSearxng(options.searxngUrl ?? '', options.searxngGoogleOnly ?? false, input, maxResults, signal))
+        if (provider === 'free')
+          return formatResults(input.query, await searchFree(input, maxResults, { language: wikipediaLanguage(options.language), serperApiKey: options.serperApiKey }, signal))
         const results = await searchTavily(apiKey, input, maxResults, signal)
         return formatResults(input.query, results)
       },

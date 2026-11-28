@@ -4,17 +4,19 @@ import type { WebSearchProvider } from '../../tools/web-search'
 
 import enMessages from '@proj-airi/i18n/locales/en'
 
+import { isLocalOnlyBuild } from '@proj-airi/stage-shared'
 import { useLocalStorageManualReset } from '@proj-airi/stage-shared/composables'
 import { defineStore } from 'pinia'
 import { object, parse, string } from 'valibot'
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 
-import { composeWebSearchToolsetPrompt } from '../../tools/web-search'
+import { hasWebPageHost } from '../../tools/web-fetch'
+import { composeWebSearchToolsetPrompt, hasWebSearchHost } from '../../tools/web-search'
 import { useLlmToolsetPromptsStore } from '../ai/chat-llm/toolset-prompts'
 
-/** The English source text of the guidance. The message has no interpolation, so the message is the text. */
-const sourceGuidance = parse(object({ base: object({ prompt: object({ 'web-search': string() }) }) }), enMessages).base.prompt['web-search']
+/** The English source text of the guidance. The messages have no interpolation, so the messages are the text. */
+const sourcePrompts = parse(object({ base: object({ prompt: object({ 'web-search': string(), 'web-fetch': string() }) }) }), enMessages).base.prompt
 
 /** The translator of the component that creates the store. It is undefined without one. */
 function componentTranslator(): ComposerTranslation | undefined {
@@ -47,34 +49,52 @@ export const useWebSearchStore = defineStore('web-search', () => {
 
   const enabled = useLocalStorageManualReset<boolean>('settings/web-search/enabled', false)
   const apiKey = useLocalStorageManualReset<string>('settings/web-search/api-key', '')
-  const provider = useLocalStorageManualReset<WebSearchProvider>('settings/web-search/provider', 'tavily')
+  // A local-only build has no account for a paid service, so it starts with the search that needs no key.
+  const provider = useLocalStorageManualReset<WebSearchProvider>('settings/web-search/provider', isLocalOnlyBuild() ? 'free' : 'tavily')
   const deepSeekApiKey = useLocalStorageManualReset<string>('settings/web-search/deepseek-api-key', '')
   const serperApiKey = useLocalStorageManualReset<string>('settings/web-search/serper-api-key', '')
   const searxngUrl = useLocalStorageManualReset<string>('settings/web-search/searxng-url', '')
   const searxngGoogleOnly = useLocalStorageManualReset<boolean>('settings/web-search/searxng-google-only', false)
 
-  /** The key of the selected service. SearXNG has no key, so it uses the Tavily slot and ignores it. */
-  const keys = { tavily: apiKey, deepseek: deepSeekApiKey, serper: serperApiKey, searxng: apiKey }
+  /**
+   * The key of the selected service. SearXNG has no key, so it uses the Tavily slot and ignores it.
+   * The free search needs no key. Its slot is the Serper key, which it uses when DuckDuckGo and Wikipedia fail.
+   */
+  const keys = { tavily: apiKey, deepseek: deepSeekApiKey, serper: serperApiKey, searxng: apiKey, free: serperApiKey }
   const activeApiKey = computed({
     get: () => keys[provider.value].value,
     set: (value: string) => {
       keys[provider.value].value = value
     },
   })
-  const configured = computed(() => enabled.value && (provider.value === 'searxng'
-    ? searxngUrl.value.trim().length > 0
-    : activeApiKey.value.trim().length > 0))
+  const configured = computed(() => {
+    if (!enabled.value)
+      return false
+    if (provider.value === 'free')
+      return hasWebSearchHost()
+    if (provider.value === 'searxng')
+      return searxngUrl.value.trim().length > 0
+    return activeApiKey.value.trim().length > 0
+  })
+  /** The page reading tool comes with the search tool, in the desktop app only. */
+  const pageReadingConfigured = computed(() => configured.value && hasWebPageHost())
 
   // Keep the safety/when-to-search guidance mounted iff the tool is mounted.
   // Clauses must key off the same `configured` gate the tool does, never a raw
   // key read, so the model is never told about a tool it cannot call.
   // A language change registers the guidance again in the new language.
-  const toolsetPrompt = computed(() => t ? composeWebSearchToolsetPrompt(t) : sourceGuidance)
-  watch([configured, toolsetPrompt], ([isConfigured, content]) => {
-    if (isConfigured)
-      toolsetPromptsStore.registerToolsetPrompts('web-search', [{ id: 'web-search', content }])
-    else
+  const toolsetPrompt = computed(() => t ? composeWebSearchToolsetPrompt(t) : sourcePrompts['web-search'])
+  const pageReadingPrompt = computed(() => t ? t('base.prompt.web-fetch') : sourcePrompts['web-fetch'])
+  watch([configured, pageReadingConfigured, toolsetPrompt, pageReadingPrompt], ([isConfigured, readsPages, content, pageContent]) => {
+    if (isConfigured) {
+      toolsetPromptsStore.registerToolsetPrompts('web-search', [
+        { id: 'web-search', content },
+        ...(readsPages ? [{ id: 'web-fetch', content: pageContent }] : []),
+      ])
+    }
+    else {
       toolsetPromptsStore.clearToolsetPrompts('web-search')
+    }
   }, { immediate: true })
 
   function resetState() {
@@ -97,6 +117,7 @@ export const useWebSearchStore = defineStore('web-search', () => {
     searxngGoogleOnly,
     activeApiKey,
     configured,
+    pageReadingConfigured,
     resetState,
   }
 })

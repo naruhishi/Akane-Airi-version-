@@ -4,11 +4,12 @@ import en from '@proj-airi/i18n/locales/en'
 import es from '@proj-airi/i18n/locales/es'
 
 import { createPinia, setActivePinia } from 'pinia'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createI18n } from 'vue-i18n'
 
-import { composeWebSearchToolsetPrompt } from '../../tools/web-search'
+import { setWebPageFetch } from '../../tools/web-fetch'
+import { composeWebSearchToolsetPrompt, setWebSearchFetch } from '../../tools/web-search'
 import { useLlmToolsetPromptsStore } from '../ai/chat-llm/toolset-prompts'
 import { useWebSearchStore } from './web-search'
 
@@ -143,6 +144,47 @@ describe('useWebSearchStore', () => {
 
       expect(prompts.activeToolsetPrompt).toContain('Seguridad del contenido web')
       expect(prompts.activeToolsetPrompt).not.toContain(WEB_SEARCH_TOOLSET_PROMPT)
+    })
+  })
+
+  describe('free search', () => {
+    afterEach(() => {
+      setWebPageFetch(undefined)
+    })
+
+    it('needs the host of the desktop app, and no key', () => {
+      const store = useWebSearchStore()
+      store.enabled = true
+      store.provider = 'free'
+      setWebSearchFetch(globalThis.fetch)
+
+      expect(store.configured).toBe(true)
+      expect(store.activeApiKey).toBe('')
+    })
+
+    it('keeps the Serper key in the slot of the free search', () => {
+      const store = useWebSearchStore()
+      store.provider = 'free'
+      store.activeApiKey = 'serper-key'
+
+      expect(store.serperApiKey).toBe('serper-key')
+    })
+
+    it('adds the page reading guidance only when the host can read pages', async () => {
+      const store = useWebSearchStore()
+      const prompts = useLlmToolsetPromptsStore()
+      const pageGuidance = englishTranslate('base.prompt.web-fetch')
+      store.enabled = true
+      store.provider = 'free'
+      setWebSearchFetch(globalThis.fetch)
+      await nextTick()
+      expect(prompts.activeToolsetPrompt).toContain(WEB_SEARCH_TOOLSET_PROMPT)
+      expect(prompts.activeToolsetPrompt).not.toContain(pageGuidance)
+
+      setWebPageFetch(async url => ({ url, status: 200, contentType: 'text/plain', body: '', truncated: false }))
+      await nextTick()
+      expect(store.pageReadingConfigured).toBe(true)
+      expect(prompts.activeToolsetPrompt).toContain(pageGuidance)
     })
   })
 })

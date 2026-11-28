@@ -210,13 +210,21 @@ Model selection, acoustic echo classification, and enrollment remain external in
 ## Web search
 
 Open **Settings → Modules → Web Search**, select a service, enter its API key or address, and enable search.
-The services are **Tavily**, **DeepSeek**, **Google (Serper)**, and **SearXNG**. Tavily is the default.
+The services are **DuckDuckGo and Wikipedia (no key)**, **Tavily**, **DeepSeek**, **Google (Serper)**, and **SearXNG**.
+Tavily is the default. A local-only build starts with the search that needs no key.
 Each service keeps its own device-local key when you switch services.
 
 - Serper returns Google results. It needs a Serper API key.
 - SearXNG is a self-hosted metasearch engine. It needs the address of the instance, and its `settings.yml` must list `json` in `search.formats`.
   **Google results only** sends `engines=google`.
-- A host can call `setWebSearchFetch` to send the Serper and SearXNG requests. The desktop app sends them from its main process, because SearXNG sends no CORS headers.
+- The search without a key asks DuckDuckGo and Wikipedia together. Wikipedia uses the app language.
+  DuckDuckGo can answer a computer with a bot check. Then the Wikipedia hits remain.
+  When both give nothing and a Serper key is set, the search uses Serper.
+  Only the desktop app offers this search, because it needs a host fetch.
+- A host can call `setWebSearchFetch` to send the requests of Serper, SearXNG, DuckDuckGo, and Wikipedia. The desktop app sends them from its main process, because these services send no CORS headers for it.
+- A host can call `setWebPageFetch` to offer the `web_fetch` tool, which reads one page. The tool comes with the search tool.
+  The host must refuse local and private addresses. The tool keeps the readable text, at most 6000 characters, in `untrusted_content` tags.
+  The `base.prompt.web-fetch` guidance is present exactly when the tool is present.
 These credentials are independent of the chat provider. Any chat model that supports tool calls can use the selected search service.
 Resetting settings clears both keys and restores Tavily with search disabled.
 

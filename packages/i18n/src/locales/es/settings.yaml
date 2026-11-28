@@ -1246,6 +1246,10 @@ pages:
       description: Permitir que AIRI busque información actual en la web
       enable: Activar la búsqueda web
       enable-description: Permitir que AIRI busque en la web durante el chat
+      free:
+        label: DuckDuckGo y Wikipedia (sin clave)
+        serper-fallback: Clave API de Serper (opcional)
+        serper-fallback-description: La búsqueda consulta DuckDuckGo y Wikipedia desde este equipo. Si ninguno da resultados, usa Serper con esta clave.
       api-key: Clave API de Tavily
       api-key-description: La búsqueda web funciona con Tavily. Obtén una clave API gratuita en tavily.com.
       api-key-placeholder: Introduce tu clave API de Tavily

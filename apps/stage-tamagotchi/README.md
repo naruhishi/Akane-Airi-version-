@@ -62,8 +62,20 @@ To pin a new llama.cpp release, change `LLAMA_CPP_TAG` and every engine size and
 
 ## Web search requests
 
-`setupWebSearchProxy` in `src/main/services/airi/web-search` sends the Serper and SearXNG requests of the `web_search` tool.
-It accepts only a POST to the Serper endpoint and a GET of a SearXNG `/search` URL with `format=json`. It refuses every other request.
+`setupWebSearchProxy` in `src/main/services/airi/web-search` sends the search requests of the `web_search` tool.
+It accepts only these requests, and it refuses every other request:
+
+- A POST to the Serper endpoint.
+- A GET of a SearXNG `/search` URL with `format=json`.
+- A GET of the DuckDuckGo HTML search with a `q` parameter.
+- A GET of a Wikipedia `api.php` query in JSON. Main adds a User-Agent with a name and a contact, as the Wikimedia policy asks.
+
+It also downloads pages for the `web_fetch` tool with `fetchWebPage` in `page.ts`:
+
+- Only `http` and `https` URLs without credentials.
+- The host of the URL and of each redirect must resolve only to public addresses. Loopback, private, link-local, and shared ranges are refused.
+- At most 5 redirects, 20 seconds, and 2 MB. Only text types, for example HTML, plain text, and JSON.
+- Chromium resolves the host again when it connects. So a DNS server that changes its answer between the two lookups is not stopped.
 
 ## Local model files
 

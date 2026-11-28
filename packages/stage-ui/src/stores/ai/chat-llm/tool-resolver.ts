@@ -8,7 +8,7 @@ import type { DescribeToolImage } from './tool-images'
 import { createSparkCommandTool } from '@proj-airi/core-agent/agents/spark-command'
 import { uniqBy } from 'es-toolkit'
 
-import { createWebSearchTools, debug, mcp } from '../../../tools'
+import { createWebFetchTools, createWebSearchTools, debug, mcp } from '../../../tools'
 import { useModsServerChannelStore } from '../../mods/api/channel-server'
 import { useWebSearchStore } from '../../modules/web-search'
 import { withCallSummary } from './tool-call-summary'
@@ -144,12 +144,18 @@ async function resolveWebSearchTools(webSearchTools?: ToolSource): Promise<Tool[
     return []
 
   // Match the trimmed key used by the configuration gate.
-  return createWebSearchTools({
-    provider: webSearchStore.provider,
-    apiKey: webSearchStore.activeApiKey.trim(),
-    searxngUrl: webSearchStore.searxngUrl.trim(),
-    searxngGoogleOnly: webSearchStore.searxngGoogleOnly,
-  })
+  const [searchTools, pageTools] = await Promise.all([
+    createWebSearchTools({
+      provider: webSearchStore.provider,
+      apiKey: webSearchStore.activeApiKey.trim(),
+      searxngUrl: webSearchStore.searxngUrl.trim(),
+      searxngGoogleOnly: webSearchStore.searxngGoogleOnly,
+      serperApiKey: webSearchStore.serperApiKey.trim(),
+      language: globalThis.localStorage?.getItem('settings/language') || globalThis.navigator?.language,
+    }),
+    webSearchStore.pageReadingConfigured ? createWebFetchTools() : [],
+  ])
+  return [...searchTools, ...pageTools]
 }
 
 /**

@@ -1725,6 +1725,10 @@ pages:
       enable: Enable Web Search
       enable-description: Allow AIRI to search the web during chat
       provider: Search provider
+      free:
+        label: DuckDuckGo and Wikipedia (no key)
+        serper-fallback: Serper API key (optional)
+        serper-fallback-description: The search asks DuckDuckGo and Wikipedia from this computer. When both give no results, it uses Serper with this key.
       deepseek:
         api-key: DeepSeek API Key
         api-key-description: Enter a DeepSeek API key for web search. This key is separate from your chat provider settings.

@@ -31,6 +31,7 @@ import { usePerfTracerBridgeStore } from '@proj-airi/stage-ui/stores/perf-tracer
 import { listProvidersForPluginHost, shouldPublishPluginHostCapabilities } from '@proj-airi/stage-ui/stores/plugin-host-capabilities'
 import { useSettings, useSettingsAudioDevice } from '@proj-airi/stage-ui/stores/settings'
 import { useSettingsStageModel } from '@proj-airi/stage-ui/stores/settings/stage-model'
+import { setWebPageFetch } from '@proj-airi/stage-ui/tools/web-fetch'
 import { setWebSearchFetch } from '@proj-airi/stage-ui/tools/web-search'
 import { useTheme } from '@proj-airi/ui'
 import { isEqual } from 'es-toolkit'
@@ -70,7 +71,7 @@ import {
   electronPluginUnload,
 } from '../shared/eventa/plugin/host'
 import { electronPluginToolsChanged } from '../shared/eventa/plugin/tools'
-import { electronWebSearchRequest } from '../shared/eventa/web-search'
+import { electronWebPageRequest, electronWebSearchRequest } from '../shared/eventa/web-search'
 import { initializeElectronAuthCallbackBridge } from './bridges/electron-auth-callback'
 import { initializeIOTraceHubBridge } from './bridges/io-trace-hub'
 import { initializeStageThreeRuntimeTraceBridge } from './bridges/stage-three-runtime-trace'
@@ -127,7 +128,7 @@ setLocalLlmHost({
   listModels: useElectronEventaInvoke(electronLocalLlmListModels),
   connect: useElectronEventaInvoke(electronLocalLlmConnect),
 })
-// Serper and a self-hosted SearXNG send no CORS headers, so main sends their requests.
+// Serper, a self-hosted SearXNG, DuckDuckGo, and Wikipedia send no CORS headers for the app, so main sends their requests.
 const sendWebSearchRequest = useElectronEventaInvoke(electronWebSearchRequest)
 setWebSearchFetch(async (input, init) => {
   const response = await sendWebSearchRequest({
@@ -138,6 +139,9 @@ setWebSearchFetch(async (input, init) => {
   })
   return new Response(response.body, { status: response.status, headers: { 'content-type': response.contentType } })
 })
+// Main downloads pages for the `web_fetch` tool and refuses local and private addresses.
+const requestWebPage = useElectronEventaInvoke(electronWebPageRequest)
+setWebPageFetch(url => requestWebPage({ url }))
 const getMainLocale = useElectronEventaInvoke(i18nGetLocale)
 const setLocale = useElectronEventaInvoke(i18nSetLocale)
 const windowContext = resolveRendererWindowContext()

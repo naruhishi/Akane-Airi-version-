@@ -4,11 +4,14 @@ import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 
 import { useWebSearchStore } from '../../stores/modules/web-search'
+import { hasWebSearchHost } from '../../tools/web-search'
 
 const { t } = useI18n()
 const webSearchStore = useWebSearchStore()
 const { enabled, provider, activeApiKey, configured, searxngUrl, searxngGoogleOnly } = storeToRefs(webSearchStore)
 const providers = [
+  // The free search needs main, so only the desktop app offers it.
+  ...(hasWebSearchHost() ? [{ label: t('settings.pages.modules.web-search.free.label'), value: 'free' }] : []),
   { label: 'Tavily', value: 'tavily' },
   { label: 'DeepSeek', value: 'deepseek' },
   { label: 'Google (Serper)', value: 'serper' },
@@ -31,7 +34,15 @@ const providers = [
     />
 
     <FieldInput
-      v-if="provider === 'deepseek'"
+      v-if="provider === 'free'"
+      v-model="activeApiKey"
+      type="password"
+      :label="t('settings.pages.modules.web-search.free.serper-fallback')"
+      :description="t('settings.pages.modules.web-search.free.serper-fallback-description')"
+      :placeholder="t('settings.pages.modules.web-search.serper.api-key-placeholder')"
+    />
+    <FieldInput
+      v-else-if="provider === 'deepseek'"
       v-model="activeApiKey"
       type="password"
       :label="t('settings.pages.modules.web-search.deepseek.api-key')"

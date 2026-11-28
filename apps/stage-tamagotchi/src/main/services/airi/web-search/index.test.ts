@@ -15,6 +15,11 @@ describe('web search proxy', () => {
     { url: 'file:///etc/passwd?format=json', method: 'GET' as const, allowed: false },
     { url: 'http://user:secret@localhost:8080/search?format=json', method: 'GET' as const, allowed: false },
     { url: 'http://localhost:8080/search?format=json', method: 'POST' as const, allowed: false },
+    { url: 'https://html.duckduckgo.com/html/?q=airi', method: 'GET' as const, allowed: true },
+    { url: 'https://html.duckduckgo.com/html/', method: 'GET' as const, allowed: false },
+    { url: 'https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=airi&format=json', method: 'GET' as const, allowed: true },
+    { url: 'https://es.wikipedia.org/w/api.php?action=edit&format=json', method: 'GET' as const, allowed: false },
+    { url: 'https://es.wikipedia.org.example.com/w/api.php?action=query&format=json', method: 'GET' as const, allowed: false },
   ])('allows $url with $method: $allowed', ({ url, method, allowed }) => {
     expect(isAllowedSearchRequest({ url, method })).toBe(allowed)
   })
@@ -26,6 +31,16 @@ describe('web search proxy', () => {
 
     expect(response).toEqual({ status: 200, contentType: 'application/json', body: '{"results":[]}' })
     expect(download).toHaveBeenCalledWith('http://localhost:8080/search?q=airi&format=json', expect.objectContaining({ method: 'GET', body: undefined }))
+  })
+
+  it('names the app to Wikipedia, as the Wikimedia User-Agent policy asks', async () => {
+    const download = vi.fn<typeof fetch>(async () => Response.json({ query: { search: [] } }))
+
+    await sendSearchRequest({ url: 'https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=airi&format=json', method: 'GET', headers: {} }, download)
+
+    expect(download).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({
+      headers: expect.objectContaining({ 'user-agent': expect.stringMatching(/^AkaneDesktopAssistant\/.+\(https:/) }),
+    }))
   })
 
   it('refuses other requests before the network', async () => {

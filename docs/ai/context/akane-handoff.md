@@ -96,12 +96,15 @@ Status: done. The owner first asked for Gemma 3 4B, then chose Gemma 4 E4B after
 
 ### 4. Internet access from the PC
 
-- `packages/stage-ui/src/tools/web-search.ts` has the `web_search` tool. Tavily, DeepSeek, and Serper need a key. SearXNG needs a server.
-- The owner wants the assistant to read information from the internet, from the PC, if necessary.
-- Two parts are missing:
-  - A search source without a key. The main process can send it, as it sends Serper requests now. Check the terms of each search site before you use it.
-  - A `web_fetch` tool that reads one page. The main process must download the page, refuse local and private addresses, limit the size, extract the text, and wrap it in `untrusted_content` as `web_search` does.
-- Keep the rule of `composeWebSearchToolsetPrompt`: the safety text is present when the tool is present.
+Status: done, except a test in the real app.
+
+- The owner chose a search without a key: DuckDuckGo and Wikipedia together, and Serper as the last option when its key is set.
+  - Terms: the DuckDuckGo terms and acceptable use policy have no rule about automated queries.
+    The policy forbids to "frame, inline link, or similarly display any portion of the services within another service".
+    The Wikimedia API asks for a User-Agent with a name and a contact.
+  - From a cloud computer, DuckDuckGo answered with a bot check (HTTP 202) once, and Wikipedia with HTTP 429. A GET to DuckDuckGo then gave results.
+- The `web_fetch` tool reads one page. Main downloads it (`web-search/page.ts`) and the renderer extracts the text with `DOMParser`.
+- Not tested: `electronPageTransport` in a real Electron process. Electron in a cloud session does not trust the certificate of the agent proxy.
 
 ## Checks
 
