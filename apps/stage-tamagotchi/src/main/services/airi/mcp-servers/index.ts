@@ -77,6 +77,25 @@ function bundledComputerUseExecutor() {
   }
 }
 
+/**
+ * The description of the bundled `terminal_exec` tool, with the desktop guidance for the model.
+ *
+ * On Windows, AUV only activates a window that is open, and `computer_act` refuses every app by default.
+ * So the model must start a program with this tool, in PowerShell.
+ */
+export function bundledTerminalDescription(description: string | undefined, hostPlatform: NodeJS.Platform): string {
+  return [
+    description ?? 'Run a command in a local Shell.',
+    'The bundled MCP includes AUV desktop observation and input. Use it for visual work. AIRI asks before each change unless Computer Use full mode is on for this conversation. Terminal permission is separate.',
+    ...(hostPlatform === 'win32'
+      ? ['On Windows, start a program with this tool, not with computer_act. Use its executable name in PowerShell, for example `Start-Process notepad` for Notepad (Bloc de notas), `Start-Process calc`, `Start-Process mspaint`, `Start-Process explorer`, or `Start-Process msedge https://example.com`. Then call computer_observe to see the window.']
+      : []),
+    'Use confirmed facts to work toward the user’s goal.',
+    'If evidence is incomplete, choose an observation that can resolve the gap.',
+    'Verify the requested outcome before reporting completion.',
+  ].join(' ')
+}
+
 interface McpServerSession {
   client: Client
   transport: McpTransport
@@ -471,13 +490,7 @@ export function createMcpManager(terminalApproval?: TerminalApprovalOptions): Mc
         name: `${serverName}${toolNameSeparator}${item.name}`,
         toolName: item.name,
         description: session.bundledTerminal && item.name === 'terminal_exec'
-          ? [
-              item.description ?? 'Run a command in a local Shell.',
-              'The bundled MCP includes AUV desktop observation and input. Use it for visual work. AIRI asks before each change unless Computer Use full mode is on for this conversation. Terminal permission is separate.',
-              'Use confirmed facts to work toward the user’s goal.',
-              'If evidence is incomplete, choose an observation that can resolve the gap.',
-              'Verify the requested outcome before reporting completion.',
-            ].join(' ')
+          ? bundledTerminalDescription(item.description, platform)
           : item.description,
         inputSchema: item.inputSchema,
         exposure: exposureOf(serverName, session, item.name),

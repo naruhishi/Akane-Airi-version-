@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { electronMcpCallTool, electronMcpListTools } from '../../../../shared/eventa'
 import { PendingActionManager } from '../computer-use/action-manager'
-import { createMcpManager, createMcpServersService } from './index'
+import { bundledTerminalDescription, createMcpManager, createMcpServersService } from './index'
 
 const appMock = vi.hoisted(() => ({
   isPackaged: false,
@@ -1379,5 +1379,18 @@ describe('createMcpManager', () => {
     expect(result.tools).toEqual(['search_docs'])
     expect(httpTransportMock.url?.toString()).toBe('https://mcp.example.com/mcp')
     expect(httpTransportMock.options).toEqual({ requestInit: { headers: { Authorization: 'Bearer token' } } })
+  })
+})
+
+describe('bundledTerminalDescription', () => {
+  it('tells the model on Windows to start programs with PowerShell', () => {
+    const description = bundledTerminalDescription('Run a command.', 'win32')
+
+    expect(description).toContain('`Start-Process notepad`')
+    expect(description).toContain('not with computer_act')
+  })
+
+  it('adds no Windows guidance on other systems', () => {
+    expect(bundledTerminalDescription('Run a command.', 'darwin')).not.toContain('Start-Process')
   })
 })

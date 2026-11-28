@@ -15,11 +15,11 @@ export const IMAGE_SEARCH_TOOL_NAME = 'image_search'
 const COMMONS_API_URL = 'https://commons.wikimedia.org/w/api.php'
 
 /**
- * The image host that the chat shows inline in assistant replies.
+ * The hosts of the Commons files and thumbnails. The chat shows them inline in assistant replies.
  *
- * Commons serves every file and thumbnail from this host. See {@link ASSISTANT_IMAGE_ORIGINS}.
+ * Commons serves the files from `upload` and, since 2026, the thumbnails from `thumb`. See {@link ASSISTANT_IMAGE_ORIGINS}.
  */
-export const COMMONS_IMAGE_ORIGIN = 'https://upload.wikimedia.org'
+export const COMMONS_IMAGE_ORIGINS = ['https://upload.wikimedia.org', 'https://thumb.wikimedia.org']
 
 /**
  * Remote image origins that the chat loads in assistant replies. Other remote images become links.
@@ -27,7 +27,7 @@ export const COMMONS_IMAGE_ORIGIN = 'https://upload.wikimedia.org'
  * A page can tell the model to show an image whose address carries chat text to the server of the page.
  * Commons is not under the control of a page author, so its images cannot carry chat text out.
  */
-export const ASSISTANT_IMAGE_ORIGINS = [COMMONS_IMAGE_ORIGIN]
+export const ASSISTANT_IMAGE_ORIGINS = COMMONS_IMAGE_ORIGINS
 
 const THUMBNAIL_WIDTH = 640
 const DEFAULT_RESULTS = 4
@@ -61,7 +61,7 @@ const commonsResponse = v.object({
 /** One Commons image as the tool returns it. */
 export interface CommonsImage {
   title: string
-  /** A thumbnail on {@link COMMONS_IMAGE_ORIGIN}. */
+  /** A thumbnail on one of {@link COMMONS_IMAGE_ORIGINS}. */
   imageUrl: string
   pageUrl: string
   description: string
@@ -77,6 +77,30 @@ function metadataText(entry: { value: unknown } | undefined): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT)
 }
 
+/**
+ * The Commons image address without its tracking parameters, or `undefined` for another host.
+ *
+ * @example
+ * commonsImageUrl('https://thumb.wikimedia.org/a/960px-A.jpg?utm_source=commons.wikimedia.org')
+ * // => 'https://thumb.wikimedia.org/a/960px-A.jpg'
+ */
+export function commonsImageUrl(address: string): string | undefined {
+  let url: URL
+  try {
+    url = new URL(address)
+  }
+  catch {
+    return undefined
+  }
+  if (!COMMONS_IMAGE_ORIGINS.includes(url.origin))
+    return undefined
+  for (const key of [...url.searchParams.keys()]) {
+    if (key.startsWith('utm_'))
+      url.searchParams.delete(key)
+  }
+  return url.href
+}
+
 /** Reads the images of a Commons search answer, in the order of the search. */
 export function parseCommonsImages(json: unknown): CommonsImage[] {
   const parsed = v.safeParse(commonsResponse, json)
@@ -87,8 +111,8 @@ export function parseCommonsImages(json: unknown): CommonsImage[] {
     .toSorted((a, b) => a.index - b.index)
     .flatMap((page) => {
       const info = page.imageinfo?.[0]
-      const imageUrl = info?.thumburl ?? info?.url
-      if (!info || !imageUrl || !IMAGE_TYPES.has(info.mime) || !imageUrl.startsWith(`${COMMONS_IMAGE_ORIGIN}/`))
+      const imageUrl = commonsImageUrl(info?.thumburl ?? info?.url ?? '')
+      if (!info || !imageUrl || !IMAGE_TYPES.has(info.mime))
         return []
       return [{
         title: page.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, ''),

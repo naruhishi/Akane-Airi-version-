@@ -123,6 +123,7 @@ A new MCP config leaves the bundled Terminal off, except in a local-only build. 
 `terminalEnabled: true` starts it with the packaged Electron executable. `terminalEnabled: false` keeps it off in every build.
 The bundled Terminal also serves `computer_observe`, `computer_act`, and `computer_verify`.
 On Windows, `computer_observe` captures the display with AUV and returns the screenshot as image content.
+On Windows, `computer_act` cannot start a program, because AUV only activates an open window. The description of the bundled `terminal_exec` tells the model to start programs with `Start-Process` in PowerShell, which asks for Terminal approval.
 A chat model with image input reads it directly. llama-server at `b12644` accepts images in tool messages, and Gemma 4 E4B read them in a test.
 `APP_USER_DATA_PATH` selects the profile directory before the instance lock.
 

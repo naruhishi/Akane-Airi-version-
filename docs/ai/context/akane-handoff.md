@@ -114,7 +114,9 @@ Status: done, except a test in the real app.
 
 - The Markdown renderer already showed `![...](url)` images. The model had no image URLs and no guidance.
 - The `image_search` tool finds free images on Wikimedia Commons through main. The guidance tells the model to write a Markdown image.
-- Assistant replies load remote images only from `upload.wikimedia.org`. Other images become links, so an injected page cannot load a tracking URL.
+- Assistant replies load remote images only from `upload.wikimedia.org` and `thumb.wikimedia.org`. Other images become links, so an injected page cannot load a tracking URL.
+- Commons moved its thumbnails to `thumb.wikimedia.org`. The first version accepted only `upload`, so no image showed. Gemma 4 E4B then wrote a correct Markdown image in a test.
+- On Windows, `computer_act` cannot start a program: AUV only activates an open window, and the openable app list is empty. The `terminal_exec` description tells the model to start programs with `Start-Process` in PowerShell.
 
 ## Checks
 
