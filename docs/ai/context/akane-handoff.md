@@ -1,136 +1,147 @@
 # Akane Handoff
 
-This document gives a new agent session the state of the Akane fork and the open request of the owner.
+This document gives a new agent session the state of the Akane fork, the open problems, and the next steps.
 Read the root `AGENTS.md` first. This document does not replace its rules.
+
+Last update: 2026-11-30, after the release `akane-8`.
 
 ## Fork
 
 | Item | Value |
 | --- | --- |
 | Repository | `naruhishi/Akane-Airi-version-`, a fork of `moeru-ai/airi` |
-| Work branch | `naruhishi/feat/local-only`. Do not commit to `main`. |
-| Product name | Akane, the renamed `apps/stage-tamagotchi` desktop app |
+| Product | Akane, the renamed `apps/stage-tamagotchi` desktop app, in a local-only build |
 | Owner language | Spanish. Reply to the owner in Spanish. Write repository text in English. |
 | Target hardware | Windows on x64, an NVIDIA GPU with 6 GB VRAM, 32 GB RAM |
+| Main model | Gemma 4 E4B (Q4_K_M) in the in-app llama.cpp runtime |
+| Character in tests | The owner chats with the default card "Iru" |
 
-## Releases
+## Branches and releases
 
-The workflow `.github/workflows/release-akane.yml` builds the Windows installer on each push to the work branch.
-It publishes a pre-release with the tag `akane-<run number>` and the file `Akane-<version>-windows-x64-setup.exe`.
+- Work on a session branch, for example `claude/<name>`. Push there first.
+- `main` is the release branch. Each push to `main` builds a release.
+  Push to `main` only after the owner approves that release in the current conversation. An approval for one release does not cover the next.
+- Push to `main` as a fast-forward only. Check it with `git merge-base --is-ancestor origin/main HEAD`.
+- `naruhishi/feat/local-only` is old. It stops at `98f59f0`. Do not use it.
+- `.github/workflows/release-akane.yml` builds the Windows installer on a push to `main` or `*/feat/local-only`.
+  It publishes a pre-release `akane-<run number>` with `Akane-<version>-windows-x64-setup.exe`, about 432 MB. A build takes about 10 minutes.
+- The release job creates the tag with `GITHUB_TOKEN`, so the upstream release workflows do not start. Do not push tags yourself.
+- A push to `main` also starts upstream workflows: CI, Cloudflare deploys, Crowdin upload, and Nix hash updates. The deploys fail without secrets. They publish nothing.
+- The latest release is `akane-8` at `656fb9c`.
 
-- The release job creates the tag with `GITHUB_TOKEN`, so the upstream release workflows do not start.
-- Do not push tags yourself. `release-docker.yaml` starts on every tag.
-- `gh` GraphQL commands fail in Claude Code cloud sessions. Use `gh api repos/<owner>/<repo>/...` there.
-- The latest release is `akane-4` at commit `45fda4b`. The installer is about 426 MB.
+| Release | Commit | Content |
+| --- | --- | --- |
+| `akane-4` | `45fda4b` | Spanish prompt frame |
+| `akane-5` | `a73a764` | Gemma 4 E4B in the catalog |
+| `akane-6` | `7366d54` | Search without a key, `web_fetch`, Piper voices, Commons images, bundled Terminal on by default |
+| `akane-7` | `32ab86e` | Fix: voice addon load, no API key field for Piper, Commons thumbnail host |
+| `akane-8` | `656fb9c` | Fix: web search on by default, Windows apps open from `computer_act` |
 
 ## What the fork changed
 
-Each item gives the commit that made the change.
+Earlier work (before this session):
 
-1. `6547f37`: `isLocalOnlyBuild()` in `packages/stage-shared/src/env-vars.ts`. `VITE_LOCAL_ONLY` is true by default in the app configs.
+1. `6547f37`: `isLocalOnlyBuild()` in `packages/stage-shared/src/env-vars.ts`. `VITE_LOCAL_ONLY` is true by default.
    A local-only build has no account, no AIRI Cloud, no cloud sync, no analytics, no Sentry, and no auto-updater.
 2. `0c63844` and `bb59e0c`: a bundled Tachie avatar in `packages/stage-ui/src/assets/tachie/models/akane/`.
 3. `7140117`: the app name Akane.
-4. `71bdb00`: the main process downloads and runs `llama-server` from llama.cpp `b12644`.
-   - Code: `apps/stage-tamagotchi/src/main/services/airi/local-llm/` (catalog, download, archive, server, manager).
-   - Contracts: `apps/stage-tamagotchi/src/shared/eventa/local-llm.ts`.
-   - Settings page: `apps/stage-tamagotchi/src/renderer/pages/settings/providers/chat/llama-cpp-local.vue`.
-   - Provider: `packages/stage-ui/src/libs/providers/providers/llama-cpp-local/index.ts`.
-   - The owner can download a catalog model or add own GGUF files, and switch models in the app.
+4. `71bdb00`: main downloads and runs `llama-server` from llama.cpp `b12644`. Code is in `apps/stage-tamagotchi/src/main/services/airi/local-llm/`.
 5. `b79199c`: the release workflow.
-6. `d56a6e7`: local models get images through a projector (`--mmproj`), a 16K context, a thinking switch, and tools.
-   The `web_search` tool can use Serper (Google) and SearXNG. The main process sends these requests (`main/services/airi/web-search/`).
+6. `d56a6e7`: local models get images (`--mmproj`), a 16K context, a thinking switch, and tools.
 7. `a98de00`: Sherpaw bundles the Kroko Spanish speech recognition model.
-   `packages/vite-plugin-sherpaw/src/pack.ts` builds its preload pack from the sherpa-onnx archive. The model license is CC-BY-SA 4.0 (Banafo).
 8. `45fda4b`: the chat prompt frame comes from i18n (`base.prompt.*` in `packages/i18n/src/locales/{en,es}/base.yaml`).
-   A Spanish user gets Spanish format, memory, card, recipe, voice, control, and web search text, and a reply language line.
 
-The Desktop Host keeps the AIRI confirmation for the Full mode in each chat. The owner asked for full control of Windows.
+Work of this session. Each part gives its main files.
 
-## Open request
+### Main model: Gemma 4 E4B
 
-The owner wrote this on 2026-11-27, in Spanish:
+- Catalog entry `gemma-4-e4b` in `local-llm/catalog.ts`. The weights come from unsloth, because ggml-org has only Q8_0. The projector comes from ggml-org.
+- Gemma 3 4B was tried and removed. Its GGUF template has no tools, and llama-server dropped them without an error.
+- Gemma 4 has native tool calls. llama-server `b12644` has a Gemma 4 handler. Thinking on and off both work.
+- The weights (4.64 GiB) and the projector (0.52 GiB) almost fill a 6 GB GPU. llama.cpp puts the rest in RAM.
 
-> cambie la IA principal por esta https://huggingface.co/ggml-org/gemma-3-4b-it-GGUF quisiera que me ayudes a que se integre con los modulos del programa que estamos desarrollando, que pueda ver y usar mi PC, tambien seria bueno incluir los modelos necesario para poder escucharla hablar en vez de solo texto, algo que tambien quiero que se realice es que pueda acceder a internet mediante el modulo de conexion a internet y si no esta crear uno para que pueda tomar informacion de internet y si es necesario hacerlo desde mi propia computadora
+### See and use the PC
 
-The request has four parts. Speech recognition in Spanish already works well for the owner.
+- The bundled Terminal MCP server serves `computer_observe`, `computer_act`, `computer_verify`, and `terminal_exec`.
+  The **Use computer** switch and the approval picker of the chat window gate them.
+- A local-only build starts the bundled Terminal when the MCP config has no `terminalEnabled` (`isBundledTerminalEnabled` in `apps/stage-tamagotchi/src/shared/mcp-config.ts`).
+- `computer_observe` captures the whole display. llama-server with Gemma 4 reads a screenshot from a `tool` message.
+- The `computer_use` Electron tool still denies all observation. See `docs/ai/adr/2026-11-09-native-observation-admission.md`.
+- On Windows, AUV only activates an open window. `services/computer-use-mcp/src/executors/auv.ts` now starts 10 known apps that are not open:
+  Notepad, Calculator, Paint, File Explorer, Edge, Chrome, Word, Excel, PowerPoint, and Spotify.
+  - `src/app-aliases.ts` maps each name, also Spanish names such as "bloc de notas", to a fixed `Start-Process` target. Model text never reaches PowerShell.
+  - Windows Settings is not in the list, as macOS System Settings is denied.
+  - Other programs start through `terminal_exec`. Its description tells the model to use `Start-Process` (`bundledTerminalDescription` in `mcp-servers/index.ts`).
 
-### 1. The main model
+### Speech output in Spanish
 
-Status: done. The owner first asked for Gemma 3 4B, then chose Gemma 4 E4B after a comparison.
+- Provider `piper-local` in `packages/stage-ui/src/libs/providers/providers/piper-local/`. Settings page `packages/stage-pages/src/pages/settings/providers/speech/piper-local.vue`.
+- Main runs `sherpa-onnx-node` 1.13.8 in `apps/stage-tamagotchi/src/main/services/airi/local-tts/`. Four voices: Claude and Ald (Mexico), Daniela (Argentina), Davefx (Spain).
+- A voice downloads at its first use. The catalog pins each file by revision, size, and SHA-256. Spanish needs 7 espeak-ng files.
+- Three traps, each fixed:
+  - `sherpa-onnx-node` 2.0 removed espeak-ng. Stay on 1.13 until a 2.x Node package can phonemize Piper text.
+  - Electron refuses external buffers. Each request sets `enableExternalBuffer: false`.
+  - Main is an ES module, and the package builds its exports at run time. Load it with `createRequire`, not `import()`.
+- The installer unpacks the addon and its DLLs from `app.asar` (`asarUnpack` in `electron-builder.config.ts`).
+- The owner confirmed on 2026-11-28 that the voice works in `akane-7`.
 
-- At `b12644`, the GGUF template of Gemma 3 4B has no tools. llama-server drops the tools without an error, and the model invented a search result.
-  A custom chat template made the tool calls work, but Gemma 3 called tools for questions that needed none.
-- Gemma 4 E4B has native tool calls. llama-server at `b12644` has a Gemma 4 handler, so the catalog entry needs no custom template.
-- Tests of Gemma 4 E4B on the CPU build of `b12644`, with thinking on and off:
-  - A question with an answer that the model knows: an answer without a tool call.
-  - "Abre el Bloc de notas y escribe ...": `open_app`, then `type_text` after the first result, then a confirmation.
-  - A web search call, its tool result, and the answer, in Spanish: correct.
-  - Image input with tools present: correct.
-- The Q4_K_M weights (4.64 GiB) and the projector (0.52 GiB) almost fill a 6 GB GPU. llama.cpp puts the rest in RAM.
-- The model takes audio input, but it gives text output only. Speech output still needs part 3.
-- Not tested: the full AIRI tool list and system prompt in the app, and the CUDA build.
+### Internet access
 
-### 2. See and use the PC
+- The `free` web search provider asks DuckDuckGo HTML and Wikipedia from main. Serper is the last option when its key is set.
+- The `web_fetch` tool reads one page. Main downloads it in `web-search/page.ts` and refuses local and private addresses, also after each redirect.
+- Local-only builds start with web search on and the `free` provider (`packages/stage-ui/src/stores/modules/web-search.ts`).
+- DuckDuckGo can answer a cloud computer with a bot check. Wikipedia can answer HTTP 429. A home computer usually gets results.
 
-Status: done, except a test on Windows.
+### Images in the chat
 
-- The `computer_use` Electron tool (AUV CLI) denies all observation. See `docs/ai/adr/2026-11-09-native-observation-admission.md`. It was not changed.
-- The bundled Terminal MCP server serves `computer_observe`, `computer_act`, and `computer_verify`. Its observation captures the whole display, and each action asks for approval in the chat window.
-  The owner asked to reuse the **Use computer** switch and the approval picker of the chat window. These already gate the bundled Terminal tools.
-- The bundled Terminal was off by default. A local-only build now starts it when the MCP config has no `terminalEnabled` (`isBundledTerminalEnabled` in `shared/mcp-config.ts`).
-- llama-server at `b12644` with Gemma 4 E4B read a screenshot from a `tool` message with an `image_url` part.
-- Not tested: the bundled Terminal on Windows, and a short task such as "open Notepad and type a line" in the real app.
+- The `image_search` tool finds free images on Wikimedia Commons (`packages/stage-ui/src/tools/image-search.ts`). It comes with web search.
+- Assistant replies load remote images only from `upload.wikimedia.org` and `thumb.wikimedia.org`. Other images become links (`components/markdown/remote-images.ts`).
+  A page that `web_fetch` reads could otherwise make the model show an image whose URL carries chat text.
 
-### 3. Speech output in Spanish
+## Open problems
 
-Status: done, except a test on Windows. The owner chose the native sherpa-onnx addon.
+1. **Not confirmed by the owner in `akane-8`:** the image in the chat, and "abre la calculadora".
+   Ask the owner for a screenshot of the chat if a tool call block is missing.
+2. **Weak tool use with the Iru card.** A test with the Spanish AIRI prompt, the Iru card, and the real tools showed this:
+   - Gemma 4 E4B called `image_search` for an image request.
+   - For "abre la calculadora", it called `computer_act` in some runs. In other runs it asked "¿de verdad?" or wrote a fake `<|CALL ...|>` token in the text.
+   - The prompt teaches a `CALL` token for modules such as chess (`base.prompt.emotion` in `base.yaml`). A 4B model mixes it with real tools.
+   - Adding "CALL is not a tool" to the prompt helped only a little. A fix in the prompt needs care, because upstream modules use `CALL`.
+3. **CI fails in `stage-web#test:run`** (job "Unit Test (others)"). It failed already at `a73a764`. Nobody has looked at the cause.
+4. **Not tested on Windows:** `web_fetch` through `electronPageTransport`, and the app start through `Start-Process`.
 
-- `sherpa-onnx-node` 2.0 removed espeak-ng. Piper text then needs an external phonemizer, and Node has none. The app pins 1.13.8.
-- In Electron, the addon fails with "External buffers are not allowed". `enableExternalBuffer: false` in each request fixes it.
-  A test in Electron 43.8.4 with `ELECTRON_RUN_AS_NODE` spoke a sentence after the fix.
-- The voices come from the Hugging Face repositories of the sherpa-onnx author (`csukuangfj/vits-piper-*`), pinned by revision, size, and SHA-256.
-- Spanish needs only 7 espeak-ng files: `phondata`, `phonindex`, `phontab`, `intonations`, `es_dict`, `lang/roa/es`, and `lang/roa/es-419`.
-- On a CPU with 2 threads, a sentence of 4.6 seconds took 0.24 seconds.
-- Not tested: the packaged Windows addon from `app.asar.unpacked`, and the speech pipeline of the app with this provider.
+## Next steps
 
-### 4. Internet access from the PC
-
-Status: done, except a test in the real app.
-
-- The owner chose a search without a key: DuckDuckGo and Wikipedia together, and Serper as the last option when its key is set.
-  - Terms: the DuckDuckGo terms and acceptable use policy have no rule about automated queries.
-    The policy forbids to "frame, inline link, or similarly display any portion of the services within another service".
-    The Wikimedia API asks for a User-Agent with a name and a contact.
-  - From a cloud computer, DuckDuckGo answered with a bot check (HTTP 202) once, and Wikipedia with HTTP 429. A GET to DuckDuckGo then gave results.
-- The `web_fetch` tool reads one page. Main downloads it (`web-search/page.ts`) and the renderer extracts the text with `DOMParser`.
-- Not tested: `electronPageTransport` in a real Electron process. Electron in a cloud session does not trust the certificate of the agent proxy.
-
-### 5. Images in the chat
-
-The owner asked on 2026-11-28 that the assistant can show images in the chat.
-
-Status: done, except a test in the real app.
-
-- The Markdown renderer already showed `![...](url)` images. The model had no image URLs and no guidance.
-- The `image_search` tool finds free images on Wikimedia Commons through main. The guidance tells the model to write a Markdown image.
-- Assistant replies load remote images only from `upload.wikimedia.org` and `thumb.wikimedia.org`. Other images become links, so an injected page cannot load a tracking URL.
-- Commons moved its thumbnails to `thumb.wikimedia.org`. The first version accepted only `upload`, so no image showed. Gemma 4 E4B then wrote a correct Markdown image in a test.
-- On Windows, `computer_act` could not start a program: AUV only activates an open window, and the openable app list was empty.
-  The AUV executor now starts 10 known apps by a fixed `Start-Process` target. Other programs start through `terminal_exec`.
-- In akane-7, the owner saw no tool call for an image or for Notepad. Web search was off by default, so `image_search` was missing. Local-only builds now start with web search on.
-- A test with the Spanish AIRI prompt, the Iru card, and the real bundled tools: Gemma 4 E4B called `image_search` for an image.
-  For "abre la calculadora", it called `computer_act` open in some runs and wrote a `CALL` token in others. The `CALL` syntax of the prompt confuses a 4B model.
+1. Wait for the test results of the owner with `akane-8`. Fix what fails.
+2. Find the cause of the `stage-web` test failure in CI.
+3. If the owner still sees no tool use, consider one of these, and ask the owner first:
+   - A short guidance text about `CALL` and tools in `base.prompt.emotion`.
+   - A different default card for Akane, with less role-play.
 
 ## Checks
 
 - Run commands from the repository root. Add `--config.verify-deps-before-run=false` to `pnpm` when pnpm stops to verify dependencies.
 - Build `packages/i18n`, `packages/provider-inference`, and `packages/vite-plugin-sherpaw` with `tsdown` after you change them. Other packages import their `dist`.
-- On Node 22, the test `routes cancellation from a follower window to the leader runtime` in `packages/stage-ui/src/stores/chat.contract.test.ts` fails. Node 22 has no `navigator.locks`. CI uses a newer Node.
+- A typecheck does not find a missing `exports` entry in a `package.json`, because `tsconfig` maps the paths to `src`.
+  After you add a package import, run `pnpm -F @proj-airi/stage-tamagotchi exec electron-vite build`.
+- Run the root `pnpm typecheck` with `--concurrency=1` in a cloud session. In parallel, it runs out of memory.
+- Known local failures that CI does not have:
+  - On Node 22, `routes cancellation from a follower window to the leader runtime` in `packages/stage-ui/src/stores/chat.contract.test.ts` fails. Node 22 has no `navigator.locks`.
+  - `services/computer-use-mcp/src/terminal/runner.test.ts` needs `/bin/zsh`.
+  - Some browser tests of `stage-tamagotchi` time out when all files run together. Run a failing file alone to check it.
 - Report each check with its command and result, as the root `AGENTS.md` requires.
+
+## Cloud session notes
+
+- The personal cloud environment "Akane-Airi-version-" allows Hugging Face, GitHub downloads, the Live2D SDK, DuckDuckGo, Wikipedia, Wikimedia Commons, and `dist.ayaka.moe`.
+- Node `fetch` ignores the proxy. Set `NODE_USE_ENV_PROXY=1` for Vite and Vitest, because the build downloads the Live2D SDK.
+- Playwright of the project looks for another Chromium. Use a local Vitest config that is not committed, with `executablePath: '/opt/pw-browsers/chromium'`.
+  Keep the `--use-fake-device-for-media-stream` arguments of the project config, or the microphone tests fail.
+- To test a model, download the `b12644` Linux CPU build and the GGUF files to the scratchpad. Start `llama-server` with the arguments of `llamaServerArguments` in `local-llm/llama-server.ts`.
+- To test a native addon in Electron, run a script with `ELECTRON_RUN_AS_NODE=1` and the Electron binary in `node_modules/.pnpm/electron@*/node_modules/electron/dist/electron`.
 
 ## Commits
 
-- Use Conventional Commits, for example `feat(stage-tamagotchi): add Gemma 3 to the model catalog`.
+- Use Conventional Commits, for example `fix(stage-ui): show Commons thumbnails`.
 - End each commit body with `Assisted-by: Claude Code:<model>`.
 - Search the diff for private data before you push. Do not commit values from the owner's PC.
